@@ -23,6 +23,9 @@ public interface MembershipRepository extends JpaRepository<MembershipEntity, Me
     @Query("SELECT m FROM MembershipEntity m WHERE m.id.organizationId = :orgId AND m.isActive = true")
     List<MembershipEntity> findActiveMembershipsByOrganizationId(@Param("orgId") UUID orgId);
 
+    @Query("SELECT m FROM MembershipEntity m WHERE m.id.organizationId = :orgId")
+    List<MembershipEntity> findAllByOrganizationId(@Param("orgId") UUID orgId);
+
     @Query("SELECT COUNT(m) FROM MembershipEntity m WHERE m.id.organizationId = :orgId AND m.role = :role AND m.isActive = true")
     long countByOrganizationIdAndRoleAndIsActiveTrue(@Param("orgId") UUID orgId, @Param("role") MemberRole role);
 }
