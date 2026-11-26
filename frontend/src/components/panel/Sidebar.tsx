@@ -10,13 +10,13 @@ export function Sidebar() {
 
   const links = [
     { label: "Visão Geral", href: `/panel/${orgId}`, active: pathname === `/panel/${orgId}` },
+    { label: "Agendamentos", href: `/panel/${orgId}/bookings`, active: pathname.startsWith(`/panel/${orgId}/bookings`) },
     { label: "Serviços", href: `/panel/${orgId}/services`, active: pathname.startsWith(`/panel/${orgId}/services`) },
     { label: "Profissionais", href: `/panel/${orgId}/professionals`, active: pathname.startsWith(`/panel/${orgId}/professionals`) },
     { label: "Membros da Equipe", href: `/panel/${orgId}/members`, active: pathname === `/panel/${orgId}/members` },
   ];
 
   const disabledLinks = [
-    { label: "Agenda", tooltip: "Disponível na Fase 7" },
     { label: "Configurações", tooltip: "Disponível em breve" },
   ];
 

@@ -1,3 +1,8 @@
+import { ApiError, ProblemDetail } from "./errors";
+
+export { ApiError, isApiError } from "./errors";
+export type { ProblemDetail } from "./errors";
+
 export interface Organization {
   id: string;
   name: string;
@@ -44,14 +49,13 @@ export async function fetchWithAuth(endpoint: string, token: string, options: Re
   });
 
   if (!res.ok) {
-    let errorDetail = "Request failed";
+    let problem: ProblemDetail | null = null;
     try {
-      const problem = await res.json();
-      errorDetail = problem.detail || problem.title || errorDetail;
+      problem = await res.json();
     } catch {
-      // ignore
+      // ignore non-json error responses
     }
-    throw new Error(errorDetail);
+    throw new ApiError(res.status, problem, "Request failed");
   }
 
   if (res.status === 204) {
