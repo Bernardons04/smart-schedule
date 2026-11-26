@@ -77,10 +77,14 @@ class OrganizationPostgresIntegrationTest {
     private ProfessionalRepository professionalRepository;
 
     @Autowired
+    private com.smartschedule.backend.catalog.repository.ServiceRepository serviceRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @BeforeEach
     void cleanUp() {
+        serviceRepository.deleteAll();
         professionalRepository.deleteAll();
         membershipRepository.deleteAll();
         organizationRepository.deleteAll();

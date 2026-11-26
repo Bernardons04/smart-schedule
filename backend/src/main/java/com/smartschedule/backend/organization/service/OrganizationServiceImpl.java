@@ -288,16 +288,20 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
         }
 
-        // 6. Deactivate member and professional
+        // 6. Lock professional under tenant-scoped pessimistic lock before mutating (Org -> Prof global order)
+        ProfessionalEntity professional = professionalRepository.findByOrganizationIdAndUserId(organizationId, targetUserId)
+            .flatMap(p -> professionalRepository.findByIdAndOrganizationIdForUpdate(p.getId(), organizationId))
+            .orElse(null);
+
+        // 7. Deactivate member and professional atomically in the same transaction
         target.setActive(false);
         membershipRepository.save(target);
 
-        professionalRepository.findByOrganizationIdAndUserId(organizationId, targetUserId)
-            .ifPresent(p -> {
-                p.setActive(false);
-                p.setUpdatedAt(Instant.now(clock));
-                professionalRepository.save(p);
-            });
+        if (professional != null) {
+            professional.setActive(false);
+            professional.setUpdatedAt(Instant.now(clock));
+            professionalRepository.save(professional);
+        }
     }
 
     private boolean isSlugUniqueViolation(DataIntegrityViolationException ex) {

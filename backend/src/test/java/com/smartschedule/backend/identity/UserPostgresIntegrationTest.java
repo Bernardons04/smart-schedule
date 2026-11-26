@@ -65,6 +65,9 @@ class UserPostgresIntegrationTest {
 
     @BeforeEach
     void cleanUp() {
+        jdbcTemplate.execute("DELETE FROM working_hours");
+        jdbcTemplate.execute("DELETE FROM professional_services");
+        jdbcTemplate.execute("DELETE FROM services");
         jdbcTemplate.execute("DELETE FROM professionals");
         jdbcTemplate.execute("DELETE FROM organization_members");
         jdbcTemplate.execute("DELETE FROM organizations");
