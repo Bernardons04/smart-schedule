@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import Swal from "sweetalert2";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -13,8 +14,24 @@ import {
 } from "@/lib/api/bookings";
 import { isApiError } from "@/lib/api/errors";
 import { getOrganization } from "@/lib/api/organizations";
-import { listProfessionals, Professional } from "@/lib/api/professionals";
+import { listProfessionals, Professional, getCurrentUser } from "@/lib/api/professionals";
 import { formatDateTimeSaoPaulo } from "@/lib/date";
+import { loadCalendarEvents } from "@/lib/calendarDataLoader";
+import { BookingDetailsModal } from "@/components/panel/BookingDetailsModal";
+import type { EventInput, DatesSetArg, EventClickArg } from "@fullcalendar/core";
+
+// Dynamically import FullCalendar wrapper without SSR to prevent hydration issues
+const BookingCalendarView = dynamic(
+  () => import("@/components/panel/BookingCalendarView").then((mod) => mod.BookingCalendarView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="border border-zinc-800 rounded-xl p-12 bg-zinc-900/40 text-center text-xs text-zinc-500">
+        Carregando calendário...
+      </div>
+    ),
+  }
+);
 
 export default function OrganizationBookingsPage() {
   const params = useParams();
@@ -23,9 +40,21 @@ export default function OrganizationBookingsPage() {
 
   const [token, setToken] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [currentUserProfId, setCurrentUserProfId] = useState<string | undefined>(undefined);
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [bookings, setBookings] = useState<BookingAdminResponse[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // View Mode: "calendar" (default) or "table"
+  const [viewMode, setViewMode] = useState<"calendar" | "table">("calendar");
+
+  // Calendar states
+  const [calendarEvents, setCalendarEvents] = useState<EventInput[]>([]);
+  const [calendarLoading, setCalendarLoading] = useState(false);
+  const [selectedBookingForModal, setSelectedBookingForModal] = useState<BookingAdminResponse | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const requestIdRef = useRef(0);
+  const currentRangeRef = useRef<{ startStr: string; endStr: string } | null>(null);
 
   // Filters
   const [filterProf, setFilterProf] = useState<string>("");
@@ -73,12 +102,21 @@ export default function OrganizationBookingsPage() {
       setToken(session.access_token);
 
       try {
-        const [orgData, profsData] = await Promise.all([
+        const [orgData, profsData, userProfile] = await Promise.all([
           getOrganization(session.access_token, orgId),
           listProfessionals(orgId, session.access_token),
+          getCurrentUser(session.access_token),
         ]);
-        setIsOwner(orgData.role === "OWNER");
+        const owner = orgData.role === "OWNER";
+        setIsOwner(owner);
         setProfessionals(profsData || []);
+
+        // Find current user's professional profile if collaborator
+        const userProf = (profsData || []).find((p) => p.userId === userProfile.id);
+        if (userProf) {
+          setCurrentUserProfId(userProf.id);
+        }
+
         fetchBookings(session.access_token, {});
       } catch (err: any) {
         Swal.fire({
@@ -96,6 +134,95 @@ export default function OrganizationBookingsPage() {
       init();
     }
   }, [orgId]);
+
+  // Calendar data loader protected against race conditions
+  const fetchCalendarData = useCallback(
+    async (startStr: string, endStr: string, profId?: string) => {
+      if (!token) return;
+
+      const currentReqId = ++requestIdRef.current;
+      setCalendarLoading(true);
+
+      try {
+        const result = await loadCalendarEvents({
+          token,
+          orgId,
+          startStr,
+          endStr,
+          selectedProfId: profId !== undefined ? profId : filterProf,
+          isOwner,
+          currentUserProfId,
+          professionals,
+        });
+
+        // Ignore out-of-order responses from superseded windows
+        if (currentReqId === requestIdRef.current) {
+          setCalendarEvents(result.events);
+
+          // Communicate partial time_off failures if any occurred during team query
+          if (result.timeOffFailures.length > 0) {
+            const failedNames = result.timeOffFailures.map((f) => f.professionalName).join(", ");
+            Swal.fire({
+              icon: "warning",
+              title: "Atenção: Bloqueios Parciais",
+              text: `Não foi possível carregar os bloqueios de: ${failedNames}. Os agendamentos confirmados continuam sendo exibidos.`,
+              background: "#18181b",
+              color: "#fff",
+              confirmButtonColor: "#3b82f6",
+            });
+          }
+        }
+      } catch (err: any) {
+        if (currentReqId === requestIdRef.current) {
+          Swal.fire({
+            icon: "error",
+            title: "Erro ao Carregar Agenda",
+            text: err.message || "Não foi possível carregar os agendamentos ou bloqueios do profissional.",
+            background: "#18181b",
+            color: "#fff",
+            confirmButtonColor: "#ef4444",
+          });
+        }
+      } finally {
+        if (currentReqId === requestIdRef.current) {
+          setCalendarLoading(false);
+        }
+      }
+    },
+    [token, orgId, filterProf, isOwner, currentUserProfId, professionals]
+  );
+
+  const handleDatesSet = useCallback(
+    (arg: DatesSetArg) => {
+      // Deduplicate: do not query again if the window has not changed
+      if (
+        currentRangeRef.current &&
+        currentRangeRef.current.startStr === arg.startStr &&
+        currentRangeRef.current.endStr === arg.endStr
+      ) {
+        return;
+      }
+
+      currentRangeRef.current = { startStr: arg.startStr, endStr: arg.endStr };
+      fetchCalendarData(arg.startStr, arg.endStr);
+    },
+    [fetchCalendarData]
+  );
+
+  const handleEventClick = useCallback((arg: EventClickArg) => {
+    const ext = arg.event.extendedProps;
+    if (ext && ext.type === "booking" && ext.booking) {
+      setSelectedBookingForModal(ext.booking);
+      setModalOpen(true);
+    }
+  }, []);
+
+  function handleFilterProfChange(newProfId: string) {
+    setFilterProf(newProfId);
+    if (viewMode === "calendar" && currentRangeRef.current) {
+      fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr, newProfId);
+    }
+  }
 
   function handleApplyFilters() {
     if (!token) return;
@@ -152,6 +279,10 @@ export default function OrganizationBookingsPage() {
           confirmButtonColor: "#10b981",
         });
         handleApplyFilters();
+        if (currentRangeRef.current) {
+          fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+        }
+        setModalOpen(false);
       } catch (err: unknown) {
         if (isApiError(err) && err.status === 401) {
           Swal.fire({
@@ -217,6 +348,10 @@ export default function OrganizationBookingsPage() {
           confirmButtonColor: "#10b981",
         });
         handleApplyFilters();
+        if (currentRangeRef.current) {
+          fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+        }
+        setModalOpen(false);
       } catch (err: unknown) {
         if (isApiError(err) && err.status === 401) {
           Swal.fire({
@@ -278,6 +413,32 @@ export default function OrganizationBookingsPage() {
             Gestão operacional de agendamentos, clientes e controle de presença.
           </p>
         </div>
+
+        {/* View Switcher: Calendar vs Table */}
+        <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 p-1 rounded-xl self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode("calendar")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+              viewMode === "calendar"
+                ? "bg-zinc-800 text-white shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            📅 Calendário
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("table")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+              viewMode === "table"
+                ? "bg-zinc-800 text-white shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            📋 Tabela
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -287,7 +448,7 @@ export default function OrganizationBookingsPage() {
             <label className="block text-xs font-medium text-zinc-400 mb-1">Profissional</label>
             <select
               value={filterProf}
-              onChange={(e) => setFilterProf(e.target.value)}
+              onChange={(e) => handleFilterProfChange(e.target.value)}
               className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
             >
               <option value="">Todos os Profissionais</option>
@@ -351,118 +512,140 @@ export default function OrganizationBookingsPage() {
         </div>
       </div>
 
-      {/* Bookings Table */}
-      {loading ? (
-        <div className="text-center py-12 text-sm text-zinc-500">Carregando agendamentos...</div>
-      ) : bookings.length === 0 ? (
-        <div className="p-8 rounded-xl border border-zinc-800 bg-zinc-900/40 text-center text-sm text-zinc-500">
-          Nenhum agendamento encontrado com os filtros selecionados.
-        </div>
+      {/* Conditional rendering: Calendar view vs Table view */}
+      {viewMode === "calendar" ? (
+        <BookingCalendarView
+          events={calendarEvents}
+          loading={calendarLoading}
+          onDatesSet={handleDatesSet}
+          onEventClick={handleEventClick}
+        />
       ) : (
-        <div className="border border-zinc-800 rounded-xl overflow-x-auto bg-zinc-900/40">
-          <table className="w-full text-left text-xs text-zinc-300">
-            <thead className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase text-[11px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Horário (SP)</th>
-                <th className="py-3 px-4">Cliente</th>
-                <th className="py-3 px-4">Serviço</th>
-                <th className="py-3 px-4">Profissional</th>
-                <th className="py-3 px-4">Valor</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/80">
-              {bookings.map((b) => {
-                const startTimeDate = new Date(b.startTime);
-                const endTimeDate = new Date(b.endTime);
+        /* Bookings Table */
+        loading ? (
+          <div className="text-center py-12 text-sm text-zinc-500">Carregando agendamentos...</div>
+        ) : bookings.length === 0 ? (
+          <div className="p-8 rounded-xl border border-zinc-800 bg-zinc-900/40 text-center text-sm text-zinc-500">
+            Nenhum agendamento encontrado com os filtros selecionados.
+          </div>
+        ) : (
+          <div className="border border-zinc-800 rounded-xl overflow-x-auto bg-zinc-900/40">
+            <table className="w-full text-left text-xs text-zinc-300">
+              <thead className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase text-[11px] tracking-wider">
+                <tr>
+                  <th className="py-3 px-4">Horário (SP)</th>
+                  <th className="py-3 px-4">Cliente</th>
+                  <th className="py-3 px-4">Serviço</th>
+                  <th className="py-3 px-4">Profissional</th>
+                  <th className="py-3 px-4">Valor</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/80">
+                {bookings.map((b) => {
+                  const startTimeDate = new Date(b.startTime);
+                  const endTimeDate = new Date(b.endTime);
 
-                // UX guidance for buttons (backend remains ultimate authority)
-                const canCompleteUx = b.status === "CONFIRMED" && endTimeDate <= now;
-                const canNoShowUx = b.status === "CONFIRMED" && startTimeDate <= now;
-                const canCancelUx = b.status === "CONFIRMED";
+                  // UX guidance for buttons (backend remains ultimate authority)
+                  const canCompleteUx = b.status === "CONFIRMED" && endTimeDate <= now;
+                  const canNoShowUx = b.status === "CONFIRMED" && startTimeDate <= now;
+                  const canCancelUx = b.status === "CONFIRMED";
 
-                return (
-                  <tr key={b.id} className="hover:bg-zinc-800/30 transition">
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="font-semibold text-white">{formatDateTimeSaoPaulo(b.startTime)}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">Duração: {b.durationMinutes} min</div>
-                    </td>
+                  return (
+                    <tr key={b.id} className="hover:bg-zinc-800/30 transition">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-semibold text-white">{formatDateTimeSaoPaulo(b.startTime)}</div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5">Duração: {b.durationMinutes} min</div>
+                      </td>
 
-                    <td className="py-3.5 px-4">
-                      <div className="font-medium text-white">{b.customerName}</div>
-                      {b.customerPhone ? (
-                        <div className="text-[11px] text-emerald-400 mt-0.5">{b.customerPhone}</div>
-                      ) : (
-                        <div className="text-[11px] text-zinc-500 mt-0.5">{b.customerEmail}</div>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-medium text-zinc-200">{b.serviceName}</td>
-
-                    <td className="py-3.5 px-4 text-zinc-300">{b.professionalName}</td>
-
-                    <td className="py-3.5 px-4 font-medium text-emerald-400 whitespace-nowrap">
-                      {formatMoney(b.priceCents)}
-                    </td>
-
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex flex-col gap-1 items-start">
-                        {getStatusBadge(b.status)}
-                        {/* pendingCompletion consumed directly from backend DTO, NO recalculation */}
-                        {b.pendingCompletion && (
-                          <span
-                            title="Horário já encerrado mas ainda não concluído ou marcado como não comparecimento"
-                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                          >
-                            ⚠️ Pendente de finalização
-                          </span>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-white">{b.customerName}</div>
+                        {b.customerPhone ? (
+                          <div className="text-[11px] text-emerald-400 mt-0.5">{b.customerPhone}</div>
+                        ) : (
+                          <div className="text-[11px] text-zinc-500 mt-0.5">{b.customerEmail}</div>
                         )}
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      {b.status === "CONFIRMED" ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          {canCompleteUx && (
-                            <button
-                              onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
-                              disabled={actionLoadingId === b.id}
-                              className="px-2.5 py-1 rounded bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] font-medium transition disabled:opacity-50"
+                      <td className="py-3.5 px-4 font-medium text-zinc-200">{b.serviceName}</td>
+
+                      <td className="py-3.5 px-4 text-zinc-300">{b.professionalName}</td>
+
+                      <td className="py-3.5 px-4 font-medium text-emerald-400 whitespace-nowrap">
+                        {formatMoney(b.priceCents)}
+                      </td>
+
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex flex-col gap-1 items-start">
+                          {getStatusBadge(b.status)}
+                          {/* pendingCompletion consumed directly from backend DTO, NO recalculation */}
+                          {b.pendingCompletion && (
+                            <span
+                              title="Horário já encerrado mas ainda não concluído ou marcado como não comparecimento"
+                              className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40"
                             >
-                              Concluir
-                            </button>
-                          )}
-                          {canNoShowUx && (
-                            <button
-                              onClick={() => handleUpdateStatus(b.id, "NO_SHOW")}
-                              disabled={actionLoadingId === b.id}
-                              className="px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-medium transition disabled:opacity-50"
-                            >
-                              Não Compareceu
-                            </button>
-                          )}
-                          {canCancelUx && (
-                            <button
-                              onClick={() => handleStaffCancel(b.id)}
-                              disabled={actionLoadingId === b.id}
-                              className="px-2.5 py-1 rounded border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium transition disabled:opacity-50"
-                            >
-                              Cancelar
-                            </button>
+                              ⚠️ Pendente de finalização
+                            </span>
                           )}
                         </div>
-                      ) : (
-                        <span className="text-[11px] text-zinc-600">Finalizado</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        {b.status === "CONFIRMED" ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            {canCompleteUx && (
+                              <button
+                                onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
+                                disabled={actionLoadingId === b.id}
+                                className="px-2.5 py-1 rounded bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] font-medium transition disabled:opacity-50"
+                              >
+                                Concluir
+                              </button>
+                            )}
+                            {canNoShowUx && (
+                              <button
+                                onClick={() => handleUpdateStatus(b.id, "NO_SHOW")}
+                                disabled={actionLoadingId === b.id}
+                                className="px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-medium transition disabled:opacity-50"
+                              >
+                                Não Compareceu
+                              </button>
+                            )}
+                            {canCancelUx && (
+                              <button
+                                onClick={() => handleStaffCancel(b.id)}
+                                disabled={actionLoadingId === b.id}
+                                className="px-2.5 py-1 rounded border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium transition disabled:opacity-50"
+                              >
+                                Cancelar
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-zinc-600">Finalizado</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
       )}
+
+      {/* Booking Details Modal */}
+      <BookingDetailsModal
+        booking={selectedBookingForModal}
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        isOwner={isOwner}
+        currentUserProfId={currentUserProfId}
+        onUpdateStatus={handleUpdateStatus}
+        onCancelBooking={handleStaffCancel}
+        actionLoadingId={actionLoadingId}
+      />
     </div>
   );
 }

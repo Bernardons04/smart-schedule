@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { BookingAdminResponse } from "@/lib/api/bookings";
+import { formatDateTimeSaoPaulo } from "@/lib/date";
+import { buildWhatsAppLink, evaluateBookingActions } from "@/lib/bookingModalActions";
+
+export interface BookingDetailsModalProps {
+  booking: BookingAdminResponse | null;
+  isOpen: boolean;
+  onClose: () => void;
+  isOwner: boolean;
+  currentUserProfId?: string;
+  onUpdateStatus: (bookingId: string, status: "COMPLETED" | "NO_SHOW") => Promise<void>;
+  onCancelBooking: (bookingId: string) => Promise<void>;
+  actionLoadingId: string | null;
+}
+
+export function BookingDetailsModal({
+  booking,
+  isOpen,
+  onClose,
+  isOwner,
+  currentUserProfId,
+  onUpdateStatus,
+  onCancelBooking,
+  actionLoadingId,
+}: BookingDetailsModalProps) {
+  // Local clock updated every 30 s so action buttons appear as soon as
+  // startTime / endTime is reached, without requiring modal close+reopen.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, [isOpen]);
+
+  if (!isOpen || !booking) return null;
+
+  function formatMoney(cents: number) {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(cents / 100);
+  }
+
+  function getStatusBadge(status: BookingAdminResponse["status"]) {
+    switch (status) {
+      case "CONFIRMED":
+        return <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Confirmado</span>;
+      case "COMPLETED":
+        return <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-blue-500/20 text-blue-400 border border-blue-500/30">Concluído</span>;
+      case "NO_SHOW":
+        return <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30">Não Compareceu</span>;
+      case "CANCELED":
+        return <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-zinc-700/40 text-zinc-400 border border-zinc-700/50">Cancelado</span>;
+    }
+  }
+
+  const actions = evaluateBookingActions(booking, isOwner, currentUserProfId, now);
+  const waLink = buildWhatsAppLink(booking);
+  const isLoading = actionLoadingId === booking.id;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-white">Detalhes do Agendamento</h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Profissional: <span className="text-zinc-200 font-medium">{booking.professionalName}</span>
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition text-lg"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Content Body */}
+        <div className="p-6 space-y-5 text-xs text-zinc-300">
+          {/* Status & Pending Alert */}
+          <div className="flex items-center justify-between bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+            <div>
+              <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Status</span>
+              <div className="mt-1">{getStatusBadge(booking.status)}</div>
+            </div>
+            {booking.pendingCompletion && (
+              <span
+                title="Horário já encerrado mas ainda não concluído ou marcado como não comparecimento"
+                className="px-2.5 py-1 rounded text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40"
+              >
+                ⚠️ Pendente de finalização
+              </span>
+            )}
+          </div>
+
+          {/* Schedule Info */}
+          <div className="grid grid-cols-2 gap-3 bg-zinc-950/40 p-3.5 rounded-xl border border-zinc-800/80">
+            <div>
+              <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Início (Brasília)</span>
+              <span className="text-white font-medium text-xs mt-0.5 block">
+                {formatDateTimeSaoPaulo(booking.startTime)}
+              </span>
+            </div>
+            <div>
+              <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Término (Brasília)</span>
+              <span className="text-white font-medium text-xs mt-0.5 block">
+                {formatDateTimeSaoPaulo(booking.endTime)}
+              </span>
+            </div>
+          </div>
+
+          {/* Service & Price */}
+          <div className="grid grid-cols-2 gap-3 bg-zinc-950/40 p-3.5 rounded-xl border border-zinc-800/80">
+            <div>
+              <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Serviço</span>
+              <span className="text-white font-medium text-xs mt-0.5 block">{booking.serviceName}</span>
+              <span className="text-zinc-500 text-[11px] block mt-0.5">{booking.durationMinutes} minutos</span>
+            </div>
+            <div>
+              <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Valor Cobrado</span>
+              <span className="text-emerald-400 font-bold text-sm mt-0.5 block">
+                {formatMoney(booking.priceCents)}
+              </span>
+            </div>
+          </div>
+
+          {/* Customer Details & WhatsApp */}
+          <div className="p-3.5 rounded-xl bg-zinc-950/40 border border-zinc-800/80 space-y-2.5">
+            <span className="text-zinc-500 uppercase tracking-wider text-[10px] block font-semibold">Dados do Cliente</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span className="text-white font-medium block text-xs">{booking.customerName}</span>
+                <span className="text-zinc-400 text-xs block">{booking.customerEmail}</span>
+                {booking.customerPhone && (
+                  <span className="text-emerald-400 text-xs font-medium block mt-0.5">{booking.customerPhone}</span>
+                )}
+              </div>
+
+              {/* WhatsApp Action Button */}
+              {waLink && (
+                <a
+                  href={waLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition shadow-sm self-start sm:self-center"
+                >
+                  <span>💬 Conversar no WhatsApp</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Operational Actions Footer */}
+        <div className="px-6 py-4 bg-zinc-950 border-t border-zinc-800 flex items-center justify-between gap-2">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium transition"
+          >
+            Fechar
+          </button>
+
+          {booking.status === "CONFIRMED" ? (
+            <div className="flex items-center gap-2">
+              {actions.canComplete && (
+                <button
+                  onClick={() => onUpdateStatus(booking.id, "COMPLETED")}
+                  disabled={isLoading}
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition disabled:opacity-50"
+                >
+                  {isLoading ? "Processando..." : "Concluir"}
+                </button>
+              )}
+              {actions.canNoShow && (
+                <button
+                  onClick={() => onUpdateStatus(booking.id, "NO_SHOW")}
+                  disabled={isLoading}
+                  className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium transition disabled:opacity-50"
+                >
+                  {isLoading ? "Processando..." : "Não Compareceu"}
+                </button>
+              )}
+              {actions.canCancel && (
+                <button
+                  onClick={() => onCancelBooking(booking.id)}
+                  disabled={isLoading}
+                  className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition disabled:opacity-50"
+                >
+                  {isLoading ? "Processando..." : "Cancelar"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-zinc-600">Este agendamento já está em estado terminal.</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
