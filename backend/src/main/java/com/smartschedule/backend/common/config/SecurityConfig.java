@@ -51,7 +51,9 @@ public class SecurityConfig {
                     "/api/v1/health",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
-                    "/swagger-ui.html"
+                    "/swagger-ui.html",
+                    "/api/v1/public/**",
+                    "/api/v1/organizations/*/availability"
                 ).permitAll()
                 .anyRequest().authenticated() // Strict Fail-Closed
             )

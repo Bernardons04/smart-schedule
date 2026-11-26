@@ -28,6 +28,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(com.smartschedule.backend.booking.exception.BookingConflictException.class)
+    public ProblemDetail handleBookingConflict(com.smartschedule.backend.booking.exception.BookingConflictException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Booking Conflict");
+        problem.setType(URI.create("https://smartschedule.com/errors/conflict"));
+        problem.setProperty("timestamp", Instant.now(clock));
+        return problem;
+    }
+
     @ExceptionHandler(com.smartschedule.backend.identity.exception.IdentityConflictException.class)
     public ProblemDetail handleIdentityConflict(com.smartschedule.backend.identity.exception.IdentityConflictException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

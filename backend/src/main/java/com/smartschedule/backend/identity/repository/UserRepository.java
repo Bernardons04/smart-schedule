@@ -46,4 +46,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         @Param("avatarUrl") String avatarUrl,
         @Param("now") Instant now
     );
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE UserEntity u SET u.phone = :phone, u.updatedAt = :now WHERE u.id = :userId AND (u.phone IS NULL OR trim(u.phone) = '')")
+    int updatePhoneIfNull(
+        @Param("userId") UUID userId,
+        @Param("phone") String phone,
+        @Param("now") Instant now
+    );
 }
