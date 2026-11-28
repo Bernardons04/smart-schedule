@@ -1,40 +1,35 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getOrganization, Organization } from "@/lib/api/organizations";
 import { listProfessionals, Professional } from "@/lib/api/professionals";
+import { listServices, Service } from "@/lib/api/services";
 import {
-  getOrganizationMetrics,
-  MetricPeriod,
-  OrganizationMetricsResponse,
-} from "@/lib/api/metrics";
-import { MetricsKpiCards } from "@/components/panel/metrics/MetricsKpiCards";
-import { RevenueTimelineChart } from "@/components/panel/metrics/RevenueTimelineChart";
-import { TopServicesChart } from "@/components/panel/metrics/TopServicesChart";
-import { StatusDistributionChart } from "@/components/panel/metrics/StatusDistributionChart";
+  Calendar,
+  Users,
+  Scissors,
+  ExternalLink,
+  ArrowRight,
+  Clock,
+  Phone,
+  MapPin,
+  BarChart2,
+} from "lucide-react";
 
-export default function OrgDashboardPage() {
+export default function OrgOverviewPage() {
   const params = useParams();
   const orgId = params?.orgId as string;
 
-  const [token, setToken] = useState<string | null>(null);
   const [org, setOrg] = useState<Organization | null>(null);
   const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
   const [isOwner, setIsOwner] = useState(false);
-
-  // Filter states
-  const [period, setPeriod] = useState<MetricPeriod>("30d");
-  const [selectedProfId, setSelectedProfId] = useState<string>("");
-
-  // Metrics state
-  const [metrics, setMetrics] = useState<OrganizationMetricsResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [metricsLoading, setMetricsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Initialize session and organization
   useEffect(() => {
     async function init() {
       const supabase = createClient();
@@ -47,19 +42,19 @@ export default function OrgDashboardPage() {
         return;
       }
 
-      setToken(session.access_token);
-
       try {
-        const [orgData, profsData] = await Promise.all([
+        const [orgData, profsData, servicesData] = await Promise.all([
           getOrganization(session.access_token, orgId),
           listProfessionals(orgId, session.access_token),
+          listServices(orgId, session.access_token),
         ]);
 
         setOrg(orgData);
         setIsOwner(orgData.role === "OWNER");
         setProfessionals(profsData || []);
+        setServices(servicesData || []);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Erro ao carregar organização.");
+        setError(err instanceof Error ? err.message : "Erro ao carregar dados da organização.");
       } finally {
         setLoading(false);
       }
@@ -70,186 +65,171 @@ export default function OrgDashboardPage() {
     }
   }, [orgId]);
 
-  // Load metrics when token, period or selectedProfId changes
-  const fetchMetrics = useCallback(async () => {
-    if (!token || !orgId) return;
-
-    setMetricsLoading(true);
-    try {
-      const data = await getOrganizationMetrics(token, orgId, {
-        period,
-        professionalId: isOwner && selectedProfId ? selectedProfId : undefined,
-      });
-      setMetrics(data);
-      setError(null);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar métricas.");
-    } finally {
-      setMetricsLoading(false);
-    }
-  }, [token, orgId, period, selectedProfId, isOwner]);
-
-  useEffect(() => {
-    if (token) {
-      fetchMetrics();
-    }
-  }, [token, fetchMetrics]);
-
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto py-12 flex items-center justify-center text-zinc-500 text-xs">
-        <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping mr-2" />
-        Carregando painel de métricas...
+      <div className="max-w-6xl mx-auto py-12 flex items-center justify-center text-[var(--muted)] text-xs">
+        <span className="w-2 h-2 rounded-full bg-[var(--brand)] animate-ping mr-2" />
+        Carregando visão geral...
       </div>
     );
   }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* 1. Header with Title & Public Link */}
-      <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/40">
+      {/* 1. Header with Organization Info */}
+      <div className="p-6 rounded-[10px] border border-[var(--line)] bg-[var(--surface)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white mb-1">
+            <h1 className="text-2xl font-bold text-[var(--ink)] mb-1">
               {org?.name || "Organização"}
             </h1>
-            <p className="text-sm text-zinc-400">
-              Link público para agendamentos:{" "}
+            <p className="text-sm text-[var(--muted)] flex items-center gap-2">
+              <span>Página pública:</span>
               <a
                 href={`/empresa/${org?.slug || ""}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-emerald-400 hover:underline"
+                className="font-mono text-[var(--brand)] hover:underline inline-flex items-center gap-1 font-semibold"
               >
                 /empresa/{org?.slug || "..."}
+                <ExternalLink size={12} strokeWidth={1.8} />
               </a>
             </p>
           </div>
-          <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
+          <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-[var(--brand-soft)] text-[var(--brand)] border border-[var(--line)]">
             {isOwner ? "Proprietário" : "Colaborador"}
           </span>
         </div>
       </div>
 
-      {/* 2. Controls Bar: Period Switcher & Professional Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/60 border border-zinc-800/80 p-3 rounded-2xl">
-        {/* Period Selector Tabs */}
-        <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
-          <button
-            type="button"
-            onClick={() => setPeriod("7d")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              period === "7d"
-                ? "bg-zinc-800 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            Últimos 7 dias
-          </button>
-          <button
-            type="button"
-            onClick={() => setPeriod("30d")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              period === "30d"
-                ? "bg-zinc-800 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            Últimos 30 dias
-          </button>
-          <button
-            type="button"
-            onClick={() => setPeriod("month")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              period === "month"
-                ? "bg-zinc-800 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            Mês atual
-          </button>
-        </div>
-
-        {/* Professional Filter (OWNER only) */}
-        {isOwner && professionals.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label htmlFor="profFilter" className="text-xs text-zinc-400 whitespace-nowrap">
-              Profissional:
-            </label>
-            <select
-              id="profFilter"
-              value={selectedProfId}
-              onChange={(e) => setSelectedProfId(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-            >
-              <option value="">Todos os profissionais</option>
-              {professionals.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} {!p.isActive ? "(Inativo)" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Error Banner */}
       {error && (
-        <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs">
+        <div className="p-4 rounded-[10px] border border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs">
           {error}
         </div>
       )}
 
-      {/* 4. Loading indicator or Dashboard Content */}
-      {metricsLoading && !metrics ? (
-        <div className="py-12 flex items-center justify-center text-zinc-500 text-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping mr-2" />
-          Atualizando indicadores analíticos...
-        </div>
-      ) : metrics ? (
-        <div className="space-y-6">
-          {/* KPI Cards */}
-          <MetricsKpiCards
-            operational={metrics.operational}
-            period={metrics.period}
-          />
-
-          {/* Revenue Timeline */}
-          <RevenueTimelineChart data={metrics.period.dailyTimeline} />
-
-          {/* Side by Side: Top Services & Status Distribution */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TopServicesChart data={metrics.period.topServices} />
-            <StatusDistributionChart data={metrics.period.statusDistribution} />
+      {/* 2. Quick Access Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link
+          href={`/panel/${orgId}/bookings`}
+          className="p-5 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--brand)] transition group flex items-start justify-between"
+        >
+          <div className="space-y-1">
+            <div className="w-10 h-10 rounded-lg bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center mb-3">
+              <Calendar size={20} strokeWidth={1.8} />
+            </div>
+            <h2 className="text-base font-semibold text-[var(--ink)] group-hover:text-[var(--brand)] transition-colors">
+              Agenda & Agendamentos
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              Controle a presença, status e horários em calendário ou tabela.
+            </p>
           </div>
-        </div>
-      ) : null}
+          <ArrowRight size={18} strokeWidth={1.8} className="text-[var(--muted)] group-hover:text-[var(--brand)] transition" />
+        </Link>
 
-      {/* 5. Compact Organization Metadata Info Footer */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-zinc-900">
-        <div className="p-4 rounded-xl border border-zinc-800/60 bg-zinc-900/20">
-          <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+        <Link
+          href={`/panel/${orgId}/dashboard`}
+          className="p-5 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--brand)] transition group flex items-start justify-between"
+        >
+          <div className="space-y-1">
+            <div className="w-10 h-10 rounded-lg bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center mb-3">
+              <BarChart2 size={20} strokeWidth={1.8} />
+            </div>
+            <h2 className="text-base font-semibold text-[var(--ink)] group-hover:text-[var(--brand)] transition-colors">
+              Métricas & Faturamento
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              KPIs de faturamento, serviços mais procurados e evolução diária.
+            </p>
+          </div>
+          <ArrowRight size={18} strokeWidth={1.8} className="text-[var(--muted)] group-hover:text-[var(--brand)] transition" />
+        </Link>
+
+        <Link
+          href={`/panel/${orgId}/services`}
+          className="p-5 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--brand)] transition group flex items-start justify-between"
+        >
+          <div className="space-y-1">
+            <div className="w-10 h-10 rounded-lg bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center mb-3">
+              <Scissors size={20} strokeWidth={1.8} />
+            </div>
+            <h2 className="text-base font-semibold text-[var(--ink)] group-hover:text-[var(--brand)] transition-colors">
+              Serviços Cadastrados
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              {services.length} {services.length === 1 ? "serviço disponível" : "serviços disponíveis"}.
+            </p>
+          </div>
+          <ArrowRight size={18} strokeWidth={1.8} className="text-[var(--muted)] group-hover:text-[var(--brand)] transition" />
+        </Link>
+      </div>
+
+      {/* 3. Team Summary */}
+      <div className="p-6 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users size={18} strokeWidth={1.8} className="text-[var(--brand)]" />
+            <h2 className="text-base font-bold text-[var(--ink)]">Equipe & Profissionais</h2>
+          </div>
+          <Link
+            href={`/panel/${orgId}/professionals`}
+            className="text-xs font-semibold text-[var(--brand)] hover:underline flex items-center gap-1"
+          >
+            Ver todos ({professionals.length})
+            <ArrowRight size={14} strokeWidth={1.8} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {professionals.slice(0, 6).map((prof) => (
+            <Link
+              key={prof.id}
+              href={`/panel/${orgId}/professionals/${prof.id}/schedule`}
+              className="p-3.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--brand)] transition flex items-center justify-between"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[var(--ink)] truncate">{prof.name}</p>
+                <p className="text-[11px] text-[var(--muted)] truncate">{prof.email}</p>
+              </div>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-medium shrink-0 ml-2 ${
+                prof.isActive ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"
+              }`}>
+                {prof.isActive ? "Ativo" : "Inativo"}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Compact Organization Settings Info */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)]">
+          <span className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+            <Clock size={13} strokeWidth={1.8} />
             Cancelamento pelo Cliente
           </span>
-          <p className="text-sm font-medium text-zinc-200 mt-1">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             Mínimo de {org?.cancellationNoticeHours ?? 2}h de antecedência
           </p>
         </div>
 
-        <div className="p-4 rounded-xl border border-zinc-800/60 bg-zinc-900/20">
-          <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+        <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)]">
+          <span className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+            <Phone size={13} strokeWidth={1.8} />
             Telefone Público
           </span>
-          <p className="text-sm font-medium text-zinc-200 mt-1">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             {org?.contactPhone || "Não configurado"}
           </p>
         </div>
 
-        <div className="p-4 rounded-xl border border-zinc-800/60 bg-zinc-900/20">
-          <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+        <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)]">
+          <span className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+            <MapPin size={13} strokeWidth={1.8} />
             Endereço
           </span>
-          <p className="text-sm font-medium text-zinc-200 mt-1 line-clamp-1">
+          <p className="text-sm font-semibold text-[var(--ink)] truncate">
             {org?.addressText || "Não informado"}
           </p>
         </div>

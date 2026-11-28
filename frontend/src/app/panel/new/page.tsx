@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createOrganization } from "@/lib/api/organizations";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Building2 } from "lucide-react";
 
 export default function NewOrganizationPage() {
   const router = useRouter();
@@ -29,7 +33,9 @@ export default function NewOrganizationPage() {
 
     try {
       const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
         router.push("/login");
@@ -51,79 +57,79 @@ export default function NewOrganizationPage() {
   }
 
   return (
-    <div className="flex-1 flex items-center justify-center p-6">
-      <div className="w-full max-w-lg p-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 shadow-xl">
-        <h1 className="text-2xl font-bold text-white mb-2">Criar Organização</h1>
-        <p className="text-sm text-zinc-400 mb-6">
+    <div className="flex-1 flex items-center justify-center p-4 sm:p-6 min-h-[80vh]">
+      <Card className="w-full max-w-lg p-6 sm:p-8">
+        <div className="flex items-center gap-2.5 mb-2">
+          <div className="w-9 h-9 rounded-[8px] bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center">
+            <Building2 size={20} strokeWidth={1.8} />
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ink)] tracking-tight">
+            Criar Organização
+          </h1>
+        </div>
+        <p className="text-xs sm:text-sm text-[var(--muted)] mb-6">
           Cadastre seu estabelecimento ou negócio para começar a gerenciar sua agenda.
         </p>
 
         {error && (
-          <div className="p-3 mb-4 rounded-lg bg-red-950/50 border border-red-800 text-red-200 text-sm">
+          <div className="p-3 mb-4 rounded-[6px] bg-red-50 border border-red-200 text-[var(--bad)] text-xs">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1">
-              Nome do Estabelecimento *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Barbearia Elite"
-              className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+          <Input
+            id="orgName"
+            label="Nome do Estabelecimento *"
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ex: Barbearia Dan 1997"
+          />
 
           <div>
-            <label className="block text-sm font-medium text-zinc-400 mb-1">
+            <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
               Prévia do Link Público (Slug)
             </label>
-            <div className="px-3 py-2 rounded-lg bg-zinc-950/70 border border-zinc-800/80 text-zinc-400 text-sm font-mono flex items-center gap-1">
-              <span className="text-zinc-600">smartschedule.com/empresa/</span>
-              <span className="text-emerald-400 font-semibold">{previewSlug || "nome-da-empresa"}</span>
+            <div className="px-3 py-2 rounded-[6px] bg-[var(--bg)] border border-[var(--line)] text-[var(--muted)] text-xs font-mono flex items-center gap-1 select-all">
+              <span>smartschedule.com/empresa/</span>
+              <span className="text-[var(--brand-text)] font-bold">
+                {previewSlug || "nome-do-negocio"}
+              </span>
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1">
-              Telefone de Contato
-            </label>
-            <input
-              type="text"
-              value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
-              placeholder="+55 11 99999-8888"
-              className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+          <Input
+            id="contactPhone"
+            label="Telefone / WhatsApp de Contato"
+            type="text"
+            value={contactPhone}
+            onChange={(e) => setContactPhone(e.target.value)}
+            placeholder="+55 11 99999-8888"
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1">
-              Endereço Físico
-            </label>
-            <input
-              type="text"
-              value={addressText}
-              onChange={(e) => setAddressText(e.target.value)}
-              placeholder="Av. Paulista, 1000 - São Paulo, SP"
-              className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+          <Input
+            id="addressText"
+            label="Endereço Físico"
+            type="text"
+            value={addressText}
+            onChange={(e) => setAddressText(e.target.value)}
+            placeholder="Rua das Flores, 123 - Centro"
+          />
 
-          <button
+          <Button
             type="submit"
-            disabled={loading || !name.trim()}
-            className="w-full mt-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="primary"
+            isLoading={loading}
+            disabled={!name.trim()}
+            className="w-full mt-2"
+            size="lg"
           >
             {loading ? "Criando organização..." : "Criar Organização"}
-          </button>
+          </Button>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

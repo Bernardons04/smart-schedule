@@ -33,11 +33,11 @@ export default function LoginPage() {
 
   return (
     <main className="flex-1 flex items-center justify-center p-4">
-      <div className="w-full max-w-md p-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 shadow-xl">
-        <h1 className="text-2xl font-bold tracking-tight text-white mb-2 text-center">
+      <div className="w-full max-w-md p-8 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] mb-2 text-center">
           Entrar no SmartSchedule
         </h1>
-        <p className="text-sm text-zinc-400 mb-6 text-center">
+        <p className="text-sm text-[var(--muted)] mb-6 text-center">
           Acesse sua conta ou confirme seu agendamento utilizando o Google.
         </p>
 
@@ -50,7 +50,7 @@ export default function LoginPage() {
         <button
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-sm transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--bg)] text-[var(--ink)] font-medium text-sm transition-colors cursor-pointer disabled:opacity-50"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
@@ -76,3 +76,4 @@ export default function LoginPage() {
     </main>
   );
 }
+
