@@ -1,149 +1,101 @@
-/* ==========================================================================
-   FullCalendar SmartSchedule Dark Theme
-   Scoped exclusively to .fc-theme-smartschedule using project design tokens:
-   - Surface background: #18181b (zinc-900)
-   - Secondary / Neutral: #27272a (zinc-800)
-   - Borders: #27272a (zinc-800)
-   - Text main: #f4f4f5 (zinc-100)
-   - Text muted: #a1a1aa (zinc-400) / #71717a (zinc-500)
-   - Accent / Buttons: #2563eb (blue-600) / #3b82f6 (blue-500)
-   ========================================================================== */
+/* FullCalendar SmartSchedule Design System Harmonization
+   Tema Claro: Fundo off-white, bordas suaves, acentos em petróleo e coral.
+*/
 
-.fc-theme-smartschedule {
+.fc {
   --fc-page-bg-color: transparent;
-  --fc-default-bg-color: #18181b; /* zinc-900 */
-  --fc-neutral-bg-color: #27272a; /* zinc-800 */
-  --fc-neutral-text-color: #a1a1aa; /* zinc-400 */
-  --fc-border-color: #27272a; /* zinc-800 */
+  --fc-border-color: #E7E2D9;
+  --fc-neutral-bg-color: #FAF8F4;
+  --fc-list-event-hover-bg-color: #E3F1F0;
+  --fc-today-bg-color: rgba(242, 118, 90, 0.05);
 
-  --fc-button-text-color: #f4f4f5; /* zinc-100 */
-  --fc-button-bg-color: #27272a; /* zinc-800 */
-  --fc-button-border-color: #3f3f46; /* zinc-700 */
-  --fc-button-hover-bg-color: #3f3f46; /* zinc-700 */
-  --fc-button-hover-border-color: #52525b; /* zinc-600 */
-  --fc-button-active-bg-color: #2563eb; /* blue-600 */
-  --fc-button-active-border-color: #3b82f6; /* blue-500 */
+  --fc-button-text-color: #1F2933;
+  --fc-button-bg-color: #FFFFFF;
+  --fc-button-border-color: #E7E2D9;
+  --fc-button-hover-bg-color: #E3F1F0;
+  --fc-button-hover-border-color: #0F5257;
+  --fc-button-active-bg-color: #0F5257;
+  --fc-button-active-border-color: #0F5257;
 
-  --fc-event-bg-color: #2563eb; /* blue-600 */
-  --fc-event-border-color: #3b82f6; /* blue-500 */
-  --fc-event-text-color: #ffffff;
-  --fc-event-selected-overlay-color: rgba(255, 255, 255, 0.15);
+  --fc-event-bg-color: #0F5257;
+  --fc-event-border-color: #0F5257;
+  --fc-event-text-color: #FFFFFF;
 
-  --fc-more-link-bg-color: #27272a;
-  --fc-more-link-text-color: #93c5fd;
-
-  --fc-today-bg-color: rgba(37, 99, 235, 0.08); /* subtle blue indicator */
-  --fc-now-indicator-color: #ef4444; /* red line */
-
-  font-size: 0.8125rem; /* 13px */
-  color: #f4f4f5;
+  font-family: var(--font-sans);
+  font-size: 13px;
 }
 
-/* Toolbar & Title */
-.fc-theme-smartschedule .fc-toolbar.fc-header-toolbar {
-  margin-bottom: 1rem;
-  gap: 0.5rem;
-}
-
-.fc-theme-smartschedule .fc-toolbar-title {
-  font-size: 1.125rem; /* 18px */
+.fc .fc-toolbar-title {
+  font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.025em;
+  color: #1F2933;
+  letter-spacing: -0.01em;
 }
 
-/* Buttons */
-.fc-theme-smartschedule .fc-button {
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 0.5rem;
-  text-transform: capitalize;
-  transition: all 150ms ease-in-out;
-  box-shadow: none;
-}
-
-.fc-theme-smartschedule .fc-button:focus,
-.fc-theme-smartschedule .fc-button:active {
-  box-shadow: none !important;
-  outline: none !important;
-}
-
-.fc-theme-smartschedule .fc-button-primary:not(:disabled).fc-button-active,
-.fc-theme-smartschedule .fc-button-primary:not(:disabled):active {
-  background-color: #2563eb;
-  border-color: #3b82f6;
-  color: #ffffff;
-}
-
-/* Table headers & cells */
-.fc-theme-smartschedule .fc-theme-standard th {
-  border-color: #27272a;
-  background-color: rgba(24, 24, 27, 0.85);
-  padding: 0.5rem 0.25rem;
-}
-
-.fc-theme-smartschedule .fc-theme-standard td {
-  border-color: #27272a;
-}
-
-.fc-theme-smartschedule .fc-col-header-cell-cushion {
-  color: #d4d4d8; /* zinc-300 */
-  font-size: 0.75rem;
+.fc .fc-button {
   font-weight: 600;
-  text-decoration: none;
-  padding: 0.35rem 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  text-transform: none;
+  box-shadow: none !important;
+  transition: all 0.15s ease;
 }
 
-.fc-theme-smartschedule .fc-timegrid-slot-label-cushion {
-  color: #71717a; /* zinc-500 */
-  font-size: 0.6875rem; /* 11px */
-  font-weight: 500;
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  background-color: #0F5257 !important;
+  border-color: #0F5257 !important;
+  color: #FFFFFF !important;
 }
 
-.fc-theme-smartschedule .fc-timegrid-axis-cushion {
-  color: #71717a;
-  font-size: 0.6875rem;
+.fc .fc-button-primary:focus {
+  box-shadow: 0 0 0 2px rgba(242, 118, 90, 0.4) !important;
 }
 
-/* Event cards */
-.fc-theme-smartschedule .fc-timegrid-event,
-.fc-theme-smartschedule .fc-daygrid-event {
-  border-radius: 0.375rem;
-  padding: 0.15rem 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-width: 1px;
-  cursor: pointer;
-  transition: opacity 120ms ease;
+.fc .fc-col-header-cell {
+  background: #FAF8F4;
+  padding: 8px 0;
+  font-weight: 600;
+  color: #5B6770;
+  font-size: 12px;
+  border-color: #E7E2D9;
 }
 
-.fc-theme-smartschedule .fc-timegrid-event:hover,
-.fc-theme-smartschedule .fc-daygrid-event:hover {
-  opacity: 0.9;
+.fc .fc-col-header-cell.fc-day-today {
+  color: #8A2F18;
 }
 
-/* Slot minor lines (30 min dashed dividers) */
-.fc-theme-smartschedule .fc-timegrid-slot-minor {
-  border-top-style: dashed;
-  border-top-color: rgba(39, 39, 42, 0.6);
+.fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  background-color: #F2765A;
+  color: #2B0F07;
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 
-/* Custom scroller */
-.fc-theme-smartschedule .fc-scroller::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.fc .fc-timegrid-slot-label {
+  font-size: 11px;
+  color: #5B6770;
+  font-variant-numeric: tabular-nums;
+  border-color: #E7E2D9;
 }
 
-.fc-theme-smartschedule .fc-scroller::-webkit-scrollbar-track {
-  background: #18181b;
+.fc-theme-standard td,
+.fc-theme-standard th {
+  border-color: #E7E2D9;
 }
 
-.fc-theme-smartschedule .fc-scroller::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-  border-radius: 3px;
+.fc .fc-timegrid-now-indicator-line {
+  border-color: #F2765A;
+  border-width: 2px;
 }
 
-.fc-theme-smartschedule .fc-scroller::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+.fc .fc-timegrid-now-indicator-arrow {
+  border-color: #F2765A;
+}
+
+.fc-event {
+  border-radius: 6px !important;
+  padding: 2px 4px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
 }

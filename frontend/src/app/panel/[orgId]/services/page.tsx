@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Swal from "sweetalert2";
@@ -17,6 +17,10 @@ import {
   centsToRealsString,
   realsToCents,
 } from "@/lib/api/services";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Plus, Scissors, Image as ImageIcon, Trash2, X } from "lucide-react";
 
 export default function ServicesPage() {
   const params = useParams();
@@ -38,7 +42,9 @@ export default function ServicesPage() {
   const [formPrice, setFormPrice] = useState(""); // display value in reals (e.g. "50.00")
   const [formDuration, setFormDuration] = useState("");
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function loadData() {
     setLoading(true);
@@ -61,9 +67,6 @@ export default function ServicesPage() {
         icon: "error",
         title: "Erro",
         text: err.message || "Erro ao carregar serviços",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
       });
     } finally {
       setLoading(false);
@@ -83,6 +86,7 @@ export default function ServicesPage() {
     setFormPrice("");
     setFormDuration("30");
     setFormImageFile(null);
+    setImagePreviewUrl(null);
     setIsModalOpen(true);
   }
 
@@ -90,139 +94,119 @@ export default function ServicesPage() {
     setEditingService(service);
     setFormName(service.name);
     setFormDescription(service.description || "");
-    // Convert cents to reals for the input display
     setFormPrice(centsToRealsString(service.priceCents));
     setFormDuration(service.durationMinutes.toString());
     setFormImageFile(null);
+    setImagePreviewUrl(service.imageUrl || null);
     setIsModalOpen(true);
   }
 
   function handleCloseModal() {
     setIsModalOpen(false);
     setEditingService(null);
+    setFormName("");
+    setFormDescription("");
+    setFormPrice("");
+    setFormDuration("");
     setFormImageFile(null);
+    setImagePreviewUrl(null);
+  }
+
+  function handleRemoveImage() {
+    setFormImageFile(null);
+    setImagePreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   }
 
   async function handleSubmitService(e: React.FormEvent) {
     e.preventDefault();
-    if (!formName.trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Atenção",
-        text: "O nome do serviço é obrigatório",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
-      });
+    if (!formName.trim() || !formPrice.trim() || !formDuration.trim()) {
       return;
     }
 
     const priceCents = realsToCents(formPrice);
+    const durationMinutes = parseInt(formDuration, 10);
+
     if (isNaN(priceCents) || priceCents < 0) {
       Swal.fire({
         icon: "warning",
-        title: "Atenção",
-        text: "Preço inválido",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
+        title: "Preço inválido",
+        text: "Informe um valor numérico válido e maior ou igual a zero.",
       });
       return;
     }
 
-    const durationNum = parseInt(formDuration, 10);
-    if (isNaN(durationNum) || durationNum <= 0) {
-      Swal.fire({
-        icon: "warning",
-        title: "Atenção",
-        text: "Duração deve ser maior que 0 minutos",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
-      });
-      return;
-    }
-
-    // Duração deve ser múltiplo de 5 (validação espelhada do backend)
-    if (durationNum % 5 !== 0) {
+    if (isNaN(durationMinutes) || durationMinutes <= 0 || durationMinutes % 5 !== 0) {
       Swal.fire({
         icon: "warning",
         title: "Duração inválida",
-        text: "A duração deve ser um múltiplo de 5 minutos (ex: 15, 30, 45, 60).",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
+        text: "A duração deve ser um número positivo e múltiplo de 5 minutos.",
       });
       return;
     }
 
     setSubmitting(true);
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const token = session?.access_token;
-
-    if (!token) {
-      setSubmitting(false);
-      return;
-    }
-
     try {
-      let savedService: Service;
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      const token = session.access_token;
+
       if (editingService) {
-        savedService = await updateService(
+        // 1. Update basic service fields
+        const updated = await updateService(
           orgId,
           editingService.id,
           {
             name: formName.trim(),
             description: formDescription.trim() || undefined,
             priceCents,
-            durationMinutes: durationNum,
+            durationMinutes,
           },
           token
         );
+
+        // 2. Upload new image if selected
+        if (formImageFile) {
+          await uploadServiceImage(orgId, updated.id, formImageFile, token);
+        }
+
+        Swal.fire({
+          icon: "success",
+          title: "Serviço atualizado!",
+          timer: 1500,
+          showConfirmButton: false,
+        });
       } else {
-        savedService = await createService(
+        // 1. Create service
+        const created = await createService(
           orgId,
           {
             name: formName.trim(),
             description: formDescription.trim() || undefined,
             priceCents,
-            durationMinutes: durationNum,
+            durationMinutes,
           },
           token
         );
-      }
 
-      // Upload de imagem independente — falha não reverte o serviço salvo
-      if (formImageFile) {
-        try {
-          await uploadServiceImage(orgId, savedService.id, formImageFile, token);
-        } catch (uploadErr: any) {
-          Swal.fire({
-            icon: "warning",
-            title: "Serviço salvo com ressalva",
-            text: `Os dados do serviço foram salvos, mas a imagem falhou: ${uploadErr.message || "Erro no upload"}.`,
-            background: "#18181b",
-            color: "#fff",
-            confirmButtonColor: "#10b981",
-          });
-          handleCloseModal();
-          loadData();
-          return;
+        // 2. Upload image if selected
+        if (formImageFile) {
+          await uploadServiceImage(orgId, created.id, formImageFile, token);
         }
-      }
 
-      Swal.fire({
-        icon: "success",
-        title: "Sucesso!",
-        text: editingService ? "Serviço atualizado com sucesso!" : "Serviço criado com sucesso!",
-        timer: 1800,
-        showConfirmButton: false,
-        background: "#18181b",
-        color: "#fff",
-      });
+        Swal.fire({
+          icon: "success",
+          title: "Serviço criado com sucesso!",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      }
 
       handleCloseModal();
       loadData();
@@ -230,10 +214,7 @@ export default function ServicesPage() {
       Swal.fire({
         icon: "error",
         title: "Erro ao salvar",
-        text: err.message || "Ocorreu um erro ao salvar o serviço",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
+        text: err.message || "Ocorreu um erro ao processar a solicitação.",
       });
     } finally {
       setSubmitting(false);
@@ -241,28 +222,22 @@ export default function ServicesPage() {
   }
 
   async function handleToggleStatus(service: Service) {
-    // Prevent concurrent toggle calls for the same service
-    if (togglingIds.has(service.id)) return;
+    const newStatus = !service.isActive;
+    const actionText = newStatus ? "reativar" : "desativar";
 
-    const action = service.isActive ? "desativar" : "ativar";
     const result = await Swal.fire({
-      title: `Deseja ${action} o serviço?`,
-      text: service.isActive
-        ? "Serviços inativos não poderão ser agendados e desativam profissionais que dependerem exclusivamente dele."
-        : "O serviço voltará a estar disponível para a organização.",
+      title: `Deseja ${actionText} o serviço?`,
+      text: newStatus
+        ? "O serviço voltará a estar disponível para agendamento online."
+        : "O serviço não poderá mais ser agendado por clientes até ser reativado.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: `Sim, ${action}`,
+      confirmButtonText: `Sim, ${actionText}`,
       cancelButtonText: "Cancelar",
-      background: "#18181b",
-      color: "#fff",
-      confirmButtonColor: service.isActive ? "#ef4444" : "#10b981",
-      cancelButtonColor: "#3f3f46",
     });
 
     if (!result.isConfirmed) return;
 
-    // Mark this service as in-flight
     setTogglingIds((prev) => new Set(prev).add(service.id));
     try {
       const supabase = createClient();
@@ -271,24 +246,23 @@ export default function ServicesPage() {
       } = await supabase.auth.getSession();
       if (!session?.access_token) return;
 
-      await updateServiceStatus(orgId, service.id, !service.isActive, session.access_token);
+      await updateServiceStatus(orgId, service.id, newStatus, session.access_token);
+
+      setServices((prev) =>
+        prev.map((s) => (s.id === service.id ? { ...s, isActive: newStatus } : s))
+      );
+
       Swal.fire({
         icon: "success",
-        title: "Status atualizado!",
+        title: `Serviço ${newStatus ? "reativado" : "desativado"}!`,
         timer: 1500,
         showConfirmButton: false,
-        background: "#18181b",
-        color: "#fff",
       });
-      loadData();
     } catch (err: any) {
       Swal.fire({
         icon: "error",
         title: "Erro",
-        text: err.message || "Erro ao atualizar status",
-        background: "#18181b",
-        color: "#fff",
-        confirmButtonColor: "#10b981",
+        text: err.message || "Erro ao alterar situação do serviço.",
       });
     } finally {
       setTogglingIds((prev) => {
@@ -300,67 +274,73 @@ export default function ServicesPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[var(--line)]">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Catálogo de Serviços</h1>
-          <p className="text-sm text-zinc-400">
-            Gerencie os serviços oferecidos e seus respectivos valores e durações.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+            Catálogo de Serviços
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">
+            Gerencie os serviços oferecidos, durações e valores de atendimento.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-lg cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[var(--muted)] bg-[var(--surface)] border border-[var(--line)] px-3 py-2 rounded-[6px] cursor-pointer hover:border-[var(--brand)] transition">
             <input
               type="checkbox"
               checked={activeOnly}
               onChange={(e) => setActiveOnly(e.target.checked)}
-              className="rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-emerald-500"
+              className="rounded border-[var(--line)] text-[var(--brand)] focus:ring-[var(--accent)]"
             />
-            Somente ativos
+            <span>Somente ativos</span>
           </label>
 
           {isOwner && (
-            <button
-              onClick={handleOpenCreateModal}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-colors"
-            >
-              + Novo Serviço
-            </button>
+            <Button variant="primary" size="md" onClick={handleOpenCreateModal}>
+              <Plus size={16} strokeWidth={1.8} />
+              <span>Novo Serviço</span>
+            </Button>
           )}
         </div>
       </div>
 
+      {/* Services Grid */}
       {loading ? (
-        <div className="p-8 text-center text-zinc-500">Carregando serviços...</div>
-      ) : services.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-zinc-800 bg-zinc-900/40">
-          <p className="text-zinc-400 text-sm mb-2">Nenhum serviço cadastrado.</p>
-          {isOwner && (
-            <button
-              onClick={handleOpenCreateModal}
-              className="text-xs text-emerald-400 hover:underline"
-            >
-              Clique aqui para criar o primeiro serviço
-            </button>
-          )}
+        <div className="py-20 flex flex-col items-center justify-center space-y-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[var(--brand)] border-t-transparent animate-spin" />
+          <span className="text-xs text-[var(--muted)] font-medium">Carregando serviços...</span>
         </div>
+      ) : services.length === 0 ? (
+        <Card className="text-center py-16">
+          <div className="w-12 h-12 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center mx-auto mb-3">
+            <Scissors size={24} strokeWidth={1.8} />
+          </div>
+          <h3 className="text-base font-bold text-[var(--ink)] mb-1">Nenhum serviço cadastrado</h3>
+          <p className="text-xs text-[var(--muted)] max-w-sm mx-auto mb-4">
+            {activeOnly
+              ? "Nenhum serviço ativo encontrado. Tente desmarcar o filtro de ativos."
+              : "Comece cadastrando os cortes, barbas ou tratamentos oferecidos pelo seu negócio."}
+          </p>
+          {isOwner && (
+            <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+              Cadastrar Primeiro Serviço
+            </Button>
+          )}
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((service) => {
             const isToggling = togglingIds.has(service.id);
             return (
-              <div
+              <Card
                 key={service.id}
-                className={`p-5 rounded-xl border flex flex-col justify-between transition-colors ${
-                  service.isActive
-                    ? "bg-zinc-900/50 border-zinc-800"
-                    : "bg-zinc-950/40 border-zinc-800/50 opacity-75"
-                }`}
+                className="flex flex-col justify-between hover:border-[var(--brand)] transition-all"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="w-12 h-12 rounded-lg bg-zinc-800 overflow-hidden flex-shrink-0 relative border border-zinc-700">
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="w-12 h-12 rounded-[8px] bg-[var(--brand-soft)] overflow-hidden shrink-0 relative border border-[var(--line)]">
                       {service.imageUrl ? (
                         <Image
                           src={service.imageUrl}
@@ -369,66 +349,58 @@ export default function ServicesPage() {
                           className="object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-mono">
-                          SEM FOTO
+                        <div className="w-full h-full flex items-center justify-center text-[var(--brand)]">
+                          <Scissors size={20} strokeWidth={1.8} />
                         </div>
                       )}
                     </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                        service.isActive
-                          ? "bg-emerald-950 text-emerald-400 border-emerald-800"
-                          : "bg-zinc-800 text-zinc-400 border-zinc-700"
-                      }`}
-                    >
+
+                    <Badge variant={service.isActive ? "ok" : "idle"}>
                       {service.isActive ? "Ativo" : "Inativo"}
-                    </span>
+                    </Badge>
                   </div>
 
-                  <h3 className="text-base font-semibold text-white mb-1">{service.name}</h3>
+                  <h3 className="text-base font-bold text-[var(--ink)] mb-1 leading-snug">
+                    {service.name}
+                  </h3>
                   {service.description && (
-                    <p className="text-xs text-zinc-400 line-clamp-2 mb-3">
+                    <p className="text-xs text-[var(--muted)] line-clamp-2 mb-3">
                       {service.description}
                     </p>
                   )}
 
-                  <div className="flex items-center gap-4 text-xs text-zinc-300 mt-2 mb-4">
-                    <div className="bg-zinc-800/80 px-2 py-1 rounded border border-zinc-700/50">
+                  <div className="flex items-center gap-3 text-xs mt-3 mb-4">
+                    <span className="font-bold text-sm text-[var(--ink)] tabular-nums">
                       {formatPriceBRL(service.priceCents)}
-                    </div>
-                    <div className="bg-zinc-800/80 px-2 py-1 rounded border border-zinc-700/50">
+                    </span>
+                    <span className="text-[var(--muted)]">·</span>
+                    <span className="font-semibold text-[var(--muted)]">
                       {service.durationMinutes} min
-                    </div>
+                    </span>
                   </div>
                 </div>
 
                 {isOwner && (
-                  <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
-                    <button
+                  <div className="pt-3 border-t border-[var(--line)] flex items-center justify-between gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleOpenEditModal(service)}
                       disabled={isToggling}
-                      className="text-xs text-zinc-400 hover:text-white transition-colors disabled:opacity-40"
                     >
                       Editar
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant={service.isActive ? "danger" : "secondary"}
+                      size="sm"
                       onClick={() => handleToggleStatus(service)}
                       disabled={isToggling}
-                      className={`text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                        service.isActive
-                          ? "text-red-400 hover:text-red-300"
-                          : "text-emerald-400 hover:text-emerald-300"
-                      }`}
                     >
-                      {isToggling
-                        ? "Aguarde..."
-                        : service.isActive
-                        ? "Desativar"
-                        : "Reativar"}
-                    </button>
+                      {isToggling ? "Aguarde..." : service.isActive ? "Desativar" : "Reativar"}
+                    </Button>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
@@ -436,15 +408,23 @@ export default function ServicesPage() {
 
       {/* Modal Form */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 space-y-4">
-            <h2 className="text-lg font-bold text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <Card className="w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl relative">
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              className="absolute top-5 right-5 p-1 rounded-[6px] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--brand-soft)] transition cursor-pointer"
+            >
+              <X size={18} strokeWidth={1.8} />
+            </button>
+
+            <h2 className="text-lg font-bold text-[var(--ink)] tracking-tight">
               {editingService ? "Editar Serviço" : "Novo Serviço"}
             </h2>
 
             <form onSubmit={handleSubmitService} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
                   Nome do serviço *
                 </label>
                 <input
@@ -453,12 +433,12 @@ export default function ServicesPage() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="Ex: Corte de Cabelo Degradê"
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-[6px] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
                   Descrição (opcional)
                 </label>
                 <textarea
@@ -466,13 +446,13 @@ export default function ServicesPage() {
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Detalhes ou observações sobre o serviço"
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-[6px] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
                     Preço (R$) *
                   </label>
                   <input
@@ -483,12 +463,12 @@ export default function ServicesPage() {
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
                     placeholder="0.00"
-                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-[6px] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1">
-                    Duração (minutos) * <span className="text-zinc-500 font-normal">múltiplo de 5</span>
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
+                    Duração (minutos) * <span className="text-[var(--muted)] font-normal text-[11px]">(múltiplo de 5)</span>
                   </label>
                   <input
                     type="number"
@@ -498,48 +478,94 @@ export default function ServicesPage() {
                     value={formDuration}
                     onChange={(e) => setFormDuration(e.target.value)}
                     placeholder="30"
-                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-[6px] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] tabular-nums"
                   />
                 </div>
               </div>
 
+              {/* Image upload with preview & remove */}
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                   Imagem de capa (JPEG, PNG ou WEBP - máx 2MB)
                 </label>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setFormImageFile(e.target.files[0]);
-                    }
-                  }}
-                  className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-zinc-800 file:text-zinc-200 hover:file:bg-zinc-700 cursor-pointer"
-                />
+
+                {imagePreviewUrl ? (
+                  <div className="flex items-center gap-3 p-3 bg-[var(--bg)] border border-[var(--line)] rounded-[8px]">
+                    <div className="w-14 h-14 rounded-[6px] overflow-hidden relative border border-[var(--line)] shrink-0">
+                      <Image
+                        src={imagePreviewUrl}
+                        alt="Prévia do serviço"
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-[var(--ink)] truncate">
+                        {formImageFile ? formImageFile.name : "Imagem atual do serviço"}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        className="mt-1 text-xs text-[var(--bad)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={12} strokeWidth={1.8} />
+                        <span>Remover imagem</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border border-dashed border-[var(--line)] rounded-[8px] p-4 text-center hover:border-[var(--brand)] transition bg-[var(--bg)]/50">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      id="serviceImageInput"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          const file = e.target.files[0];
+                          setFormImageFile(file);
+                          setImagePreviewUrl(URL.createObjectURL(file));
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="serviceImageInput"
+                      className="cursor-pointer flex flex-col items-center justify-center gap-1.5"
+                    >
+                      <ImageIcon size={22} strokeWidth={1.8} className="text-[var(--muted)]" />
+                      <span className="text-xs font-semibold text-[var(--brand-text)] hover:underline">
+                        Clique para selecionar uma imagem
+                      </span>
+                      <span className="text-[11px] text-[var(--muted)]">JPEG, PNG ou WEBP até 2MB</span>
+                    </label>
+                  </div>
+                )}
               </div>
 
-              <div className="pt-3 border-t border-zinc-800 flex justify-end gap-2">
-                <button
+              <div className="pt-4 border-t border-[var(--line)] flex justify-end gap-2">
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={handleCloseModal}
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                 >
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+                  variant="primary"
+                  isLoading={submitting}
                 >
-                  {submitting ? "Salvando..." : "Salvar Serviço"}
-                </button>
+                  Salvar Serviço
+                </Button>
               </div>
             </form>
-          </div>
+          </Card>
         </div>
       )}
     </div>
   );
 }
+
+

@@ -19,6 +19,7 @@ import { formatDateTimeSaoPaulo } from "@/lib/date";
 import { loadCalendarEvents } from "@/lib/calendarDataLoader";
 import { BookingDetailsModal } from "@/components/panel/BookingDetailsModal";
 import type { EventInput, DatesSetArg, EventClickArg } from "@fullcalendar/core";
+import { Calendar as CalendarIcon, Table as TableIcon } from "lucide-react";
 
 // Dynamically import FullCalendar wrapper without SSR to prevent hydration issues
 const BookingCalendarView = dynamic(
@@ -26,7 +27,7 @@ const BookingCalendarView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="border border-zinc-800 rounded-xl p-12 bg-zinc-900/40 text-center text-xs text-zinc-500">
+      <div className="border border-[var(--line)] rounded-[10px] p-12 bg-[var(--surface)] text-center text-xs text-[var(--muted)]">
         Carregando calendário...
       </div>
     ),
@@ -81,8 +82,8 @@ export default function OrganizationBookingsPage() {
         icon: "error",
         title: "Erro",
         text: err.message || "Erro ao carregar agendamentos da organização.",
-        background: "#18181b",
-        color: "#fff",
+        background: "#FFFFFF",
+        color: "#182A2B",
         confirmButtonColor: "#3b82f6",
       });
     } finally {
@@ -123,8 +124,8 @@ export default function OrganizationBookingsPage() {
           icon: "error",
           title: "Erro de permissão",
           text: err.message || "Erro ao carregar dados da organização.",
-          background: "#18181b",
-          color: "#fff",
+          background: "#FFFFFF",
+          color: "#182A2B",
           confirmButtonColor: "#3b82f6",
         });
       }
@@ -166,8 +167,8 @@ export default function OrganizationBookingsPage() {
               icon: "warning",
               title: "Atenção: Bloqueios Parciais",
               text: `Não foi possível carregar os bloqueios de: ${failedNames}. Os agendamentos confirmados continuam sendo exibidos.`,
-              background: "#18181b",
-              color: "#fff",
+              background: "#FFFFFF",
+              color: "#182A2B",
               confirmButtonColor: "#3b82f6",
             });
           }
@@ -178,8 +179,8 @@ export default function OrganizationBookingsPage() {
             icon: "error",
             title: "Erro ao Carregar Agenda",
             text: err.message || "Não foi possível carregar os agendamentos ou bloqueios do profissional.",
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#ef4444",
           });
         }
@@ -260,8 +261,8 @@ export default function OrganizationBookingsPage() {
       showCancelButton: true,
       confirmButtonText: "Sim, Confirmar",
       cancelButtonText: "Cancelar",
-      background: "#18181b",
-      color: "#fff",
+      background: "#FFFFFF",
+      color: "#182A2B",
       confirmButtonColor: newStatus === "COMPLETED" ? "#10b981" : "#f59e0b",
       cancelButtonColor: "#3f3f46",
     });
@@ -274,8 +275,8 @@ export default function OrganizationBookingsPage() {
           icon: "success",
           title: "Status Atualizado",
           text: "O status do agendamento foi atualizado com sucesso.",
-          background: "#18181b",
-          color: "#fff",
+          background: "#FFFFFF",
+          color: "#182A2B",
           confirmButtonColor: "#10b981",
         });
         handleApplyFilters();
@@ -289,8 +290,8 @@ export default function OrganizationBookingsPage() {
             icon: "warning",
             title: "Sessão Expirada",
             text: "Sua sessão expirou. Faça login novamente.",
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#3b82f6",
           }).then(() => router.push(`/login?next=/panel/${orgId}/bookings`));
         } else if (isApiError(err) && err.status === 422) {
@@ -298,8 +299,8 @@ export default function OrganizationBookingsPage() {
             icon: "error",
             title: "Transição Não Permitida",
             text: err.detail || err.title || "A operação não respeita as regras temporais ou o ciclo de vida do agendamento.",
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#ef4444",
           });
         } else {
@@ -308,8 +309,8 @@ export default function OrganizationBookingsPage() {
             icon: "error",
             title: "Erro na Operação",
             text: message,
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#ef4444",
           });
         }
@@ -329,8 +330,8 @@ export default function OrganizationBookingsPage() {
       showCancelButton: true,
       confirmButtonText: "Sim, Cancelar",
       cancelButtonText: "Voltar",
-      background: "#18181b",
-      color: "#fff",
+      background: "#FFFFFF",
+      color: "#182A2B",
       confirmButtonColor: "#ef4444",
       cancelButtonColor: "#3f3f46",
     });
@@ -343,8 +344,8 @@ export default function OrganizationBookingsPage() {
           icon: "success",
           title: "Agendamento Cancelado",
           text: "O agendamento foi cancelado com sucesso.",
-          background: "#18181b",
-          color: "#fff",
+          background: "#FFFFFF",
+          color: "#182A2B",
           confirmButtonColor: "#10b981",
         });
         handleApplyFilters();
@@ -358,8 +359,8 @@ export default function OrganizationBookingsPage() {
             icon: "warning",
             title: "Sessão Expirada",
             text: "Sua sessão expirou. Faça login novamente.",
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#3b82f6",
           }).then(() => router.push(`/login?next=/panel/${orgId}/bookings`));
         } else if (isApiError(err) && err.status === 422) {
@@ -367,8 +368,8 @@ export default function OrganizationBookingsPage() {
             icon: "error",
             title: "Cancelamento Não Permitido",
             text: err.detail || err.title || "Não é possível cancelar um agendamento que já foi finalizado.",
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#ef4444",
           });
         } else {
@@ -377,8 +378,8 @@ export default function OrganizationBookingsPage() {
             icon: "error",
             title: "Erro ao Cancelar",
             text: message,
-            background: "#18181b",
-            color: "#fff",
+            background: "#FFFFFF",
+            color: "#182A2B",
             confirmButtonColor: "#ef4444",
           });
         }
@@ -391,13 +392,13 @@ export default function OrganizationBookingsPage() {
   function getStatusBadge(status: BookingAdminResponse["status"]) {
     switch (status) {
       case "CONFIRMED":
-        return <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Confirmado</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/20 text-[var(--ok)] border border-emerald-500/30">Confirmado</span>;
       case "COMPLETED":
         return <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-500/20 text-blue-400 border border-blue-500/30">Concluído</span>;
       case "NO_SHOW":
         return <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30">Não Compareceu</span>;
       case "CANCELED":
-        return <span className="px-2 py-0.5 rounded text-xs font-medium bg-zinc-700/40 text-zinc-400 border border-zinc-700/50">Cancelado</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-medium bg-zinc-700/40 text-[var(--muted)] border border-[var(--line)]">Cancelado</span>;
     }
   }
 
@@ -408,48 +409,50 @@ export default function OrganizationBookingsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Agendamentos</h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)]">Agendamentos</h1>
+          <p className="text-sm text-[var(--muted)] mt-0.5">
             Gestão operacional de agendamentos, clientes e controle de presença.
           </p>
         </div>
 
         {/* View Switcher: Calendar vs Table */}
-        <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 p-1 rounded-xl self-start sm:self-auto">
+        <div className="flex items-center gap-2 bg-[var(--surface)] border border-[var(--line)] p-1 rounded-[10px] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setViewMode("calendar")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
               viewMode === "calendar"
-                ? "bg-zinc-800 text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-[var(--brand)] text-white shadow-sm"
+                : "text-[var(--muted)] hover:text-[var(--ink)]"
             }`}
           >
-            📅 Calendário
+            <CalendarIcon size={13} strokeWidth={1.8} />
+            Calendário
           </button>
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
               viewMode === "table"
-                ? "bg-zinc-800 text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-[var(--brand)] text-white shadow-sm"
+                : "text-[var(--muted)] hover:text-[var(--ink)]"
             }`}
           >
-            📋 Tabela
+            <TableIcon size={13} strokeWidth={1.8} />
+            Tabela
           </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
+      <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
         {isOwner && (
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1">Profissional</label>
+            <label className="block text-xs font-medium text-[var(--muted)] mb-1">Profissional</label>
             <select
               value={filterProf}
               onChange={(e) => handleFilterProfChange(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Todos os Profissionais</option>
               {professionals.map((p) => (
@@ -462,11 +465,11 @@ export default function OrganizationBookingsPage() {
         )}
 
         <div>
-          <label className="block text-xs font-medium text-zinc-400 mb-1">Status</label>
+          <label className="block text-xs font-medium text-[var(--muted)] mb-1">Status</label>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             <option value="">Todos os Status</option>
             <option value="CONFIRMED">Confirmado</option>
@@ -477,35 +480,35 @@ export default function OrganizationBookingsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-400 mb-1">Data Inicial</label>
+          <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Inicial</label>
           <input
             type="date"
             value={filterStartDate}
             onChange={(e) => setFilterStartDate(e.target.value)}
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-400 mb-1">Data Final</label>
+          <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Final</label>
           <input
             type="date"
             value={filterEndDate}
             onChange={(e) => setFilterEndDate(e.target.value)}
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           />
         </div>
 
         <div className="flex gap-2">
           <button
             onClick={handleApplyFilters}
-            className="flex-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-medium transition"
+            className="flex-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-[var(--ink)] rounded-lg text-xs font-medium transition"
           >
             Filtrar
           </button>
           <button
             onClick={handleClearFilters}
-            className="px-3 py-1.5 border border-zinc-700 hover:bg-zinc-800 text-zinc-300 rounded-lg text-xs font-medium transition"
+            className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--brand-soft)] text-[var(--ink)] rounded-lg text-xs font-medium transition"
           >
             Limpar
           </button>
@@ -523,15 +526,15 @@ export default function OrganizationBookingsPage() {
       ) : (
         /* Bookings Table */
         loading ? (
-          <div className="text-center py-12 text-sm text-zinc-500">Carregando agendamentos...</div>
+          <div className="text-center py-12 text-sm text-[var(--muted)]">Carregando agendamentos...</div>
         ) : bookings.length === 0 ? (
-          <div className="p-8 rounded-xl border border-zinc-800 bg-zinc-900/40 text-center text-sm text-zinc-500">
+          <div className="p-8 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] text-center text-sm text-[var(--muted)]">
             Nenhum agendamento encontrado com os filtros selecionados.
           </div>
         ) : (
-          <div className="border border-zinc-800 rounded-xl overflow-x-auto bg-zinc-900/40">
-            <table className="w-full text-left text-xs text-zinc-300">
-              <thead className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase text-[11px] tracking-wider">
+          <div className="border border-[var(--line)] rounded-[10px] overflow-x-auto bg-[var(--surface)]">
+            <table className="w-full text-left text-xs text-[var(--ink)]">
+              <thead className="bg-[var(--surface)] border-b border-[var(--line)] text-[var(--muted)] font-semibold uppercase text-[11px] tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Horário (SP)</th>
                   <th className="py-3 px-4">Cliente</th>
@@ -542,7 +545,7 @@ export default function OrganizationBookingsPage() {
                   <th className="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[var(--line)]">
                 {bookings.map((b) => {
                   const startTimeDate = new Date(b.startTime);
                   const endTimeDate = new Date(b.endTime);
@@ -553,26 +556,26 @@ export default function OrganizationBookingsPage() {
                   const canCancelUx = b.status === "CONFIRMED";
 
                   return (
-                    <tr key={b.id} className="hover:bg-zinc-800/30 transition">
+                    <tr key={b.id} className="hover:bg-[var(--bg)] transition">
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-white">{formatDateTimeSaoPaulo(b.startTime)}</div>
-                        <div className="text-[11px] text-zinc-500 mt-0.5">Duração: {b.durationMinutes} min</div>
+                        <div className="font-semibold text-[var(--ink)]">{formatDateTimeSaoPaulo(b.startTime)}</div>
+                        <div className="text-[11px] text-[var(--muted)] mt-0.5">Duração: {b.durationMinutes} min</div>
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-white">{b.customerName}</div>
+                        <div className="font-medium text-[var(--ink)]">{b.customerName}</div>
                         {b.customerPhone ? (
-                          <div className="text-[11px] text-emerald-400 mt-0.5">{b.customerPhone}</div>
+                          <div className="text-[11px] text-[var(--ok)] mt-0.5">{b.customerPhone}</div>
                         ) : (
-                          <div className="text-[11px] text-zinc-500 mt-0.5">{b.customerEmail}</div>
+                          <div className="text-[11px] text-[var(--muted)] mt-0.5">{b.customerEmail}</div>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 font-medium text-zinc-200">{b.serviceName}</td>
+                      <td className="py-3.5 px-4 font-medium text-[var(--ink)]">{b.serviceName}</td>
 
-                      <td className="py-3.5 px-4 text-zinc-300">{b.professionalName}</td>
+                      <td className="py-3.5 px-4 text-[var(--ink)]">{b.professionalName}</td>
 
-                      <td className="py-3.5 px-4 font-medium text-emerald-400 whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-medium text-[var(--ok)] whitespace-nowrap">
                         {formatMoney(b.priceCents)}
                       </td>
 
@@ -598,7 +601,7 @@ export default function OrganizationBookingsPage() {
                               <button
                                 onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
                                 disabled={actionLoadingId === b.id}
-                                className="px-2.5 py-1 rounded bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] font-medium transition disabled:opacity-50"
+                                className="px-2.5 py-1 rounded bg-blue-600/80 hover:bg-blue-600 text-[var(--ink)] text-[11px] font-medium transition disabled:opacity-50"
                               >
                                 Concluir
                               </button>
@@ -623,7 +626,7 @@ export default function OrganizationBookingsPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-zinc-600">Finalizado</span>
+                          <span className="text-[11px] text-[var(--muted)]">Finalizado</span>
                         )}
                       </td>
                     </tr>
@@ -649,3 +652,6 @@ export default function OrganizationBookingsPage() {
     </div>
   );
 }
+
+
+
