@@ -629,7 +629,7 @@ export default function PublicBookingPage() {
                         }
                         className={`text-left p-4 rounded-[12px] border transition flex flex-col justify-between gap-3 shadow-xs cursor-pointer ${
                           isSelected
-                            ? "ring-1"
+                            ? ""
                             : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--muted)]"
                         }`}
                       >
@@ -705,7 +705,7 @@ export default function PublicBookingPage() {
                             }
                             className={`p-3 rounded-[12px] border transition flex items-center gap-3 text-left shadow-xs cursor-pointer ${
                               isSelected
-                                ? "ring-1"
+                                ? ""
                                 : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--muted)]"
                             }`}
                           >
@@ -734,11 +734,11 @@ export default function PublicBookingPage() {
                       })}
                     </div>
 
-                    <p className="text-[11px] text-[var(--muted)] mt-2.5">
+                    {/* <p className="text-[11px] text-[var(--muted)] mt-2.5">
                       {availableProfessionals.length === 1
                         ? "Este é o único profissional que realiza este serviço."
                         : "Mostramos apenas os profissionais que realizam o serviço escolhido."}
-                    </p>
+                    </p> */}
                   </div>
                 )}
               </section>
