@@ -8,11 +8,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.smartschedule.backend.booking.dto.OrganizationMetricsResponse;
+import com.smartschedule.backend.booking.dto.TopServiceMetricsDto;
 import com.smartschedule.backend.booking.entity.BookingStatus;
 import com.smartschedule.backend.booking.repository.BookingRepository;
 import com.smartschedule.backend.booking.repository.DailyCompletedAggregateProjection;
 import com.smartschedule.backend.booking.repository.StatusAggregateProjection;
-import com.smartschedule.backend.booking.repository.TopServiceAggregateProjection;
 import com.smartschedule.backend.common.config.TimeConfig;
 import com.smartschedule.backend.common.exception.BusinessRuleException;
 import com.smartschedule.backend.common.exception.ResourceNotFoundException;
@@ -80,7 +80,7 @@ class MetricsServiceTest {
         ownerMembership.setRole(MemberRole.OWNER);
         when(membershipGuard.requireActiveMember(orgId, authId)).thenReturn(ownerMembership);
 
-        when(bookingRepository.countPendingCompletionBookings(eq(orgId), eq(null), eq(fixedNow)))
+        when(bookingRepository.countPendingCompletionBookings(eq(orgId), eq(fixedNow)))
             .thenReturn(4L);
 
         StatusAggregateProjection completedProj = mock(StatusAggregateProjection.class);
@@ -103,24 +103,20 @@ class MetricsServiceTest {
         when(confirmedProj.getCount()).thenReturn(5L);
         when(confirmedProj.getSumPriceCents()).thenReturn(0L);
 
-        when(bookingRepository.aggregateStatusMetrics(eq(orgId), eq(null), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.aggregateStatusMetrics(eq(orgId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of(completedProj, noShowProj, canceledProj, confirmedProj));
 
-        TopServiceAggregateProjection top1 = mock(TopServiceAggregateProjection.class);
         UUID s1 = UUID.randomUUID();
-        when(top1.getServiceId()).thenReturn(s1);
-        when(top1.getServiceName()).thenReturn("Corte");
-        when(top1.getCompletedCount()).thenReturn(8L);
-        when(top1.getRevenueCents()).thenReturn(40000L);
+        TopServiceMetricsDto top1 = new TopServiceMetricsDto(s1, "Corte", 8L, 40000L);
 
-        when(bookingRepository.aggregateTopServices(eq(orgId), eq(null), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.aggregateTopServices(eq(orgId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of(top1));
 
         DailyCompletedAggregateProjection b1 = mock(DailyCompletedAggregateProjection.class);
         when(b1.getStartTime()).thenReturn(Instant.parse("2026-11-26T13:00:00Z")); // today in BRT
         when(b1.getPriceCents()).thenReturn(5000);
 
-        when(bookingRepository.findCompletedBookingsForTimeline(eq(orgId), eq(null), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.findCompletedBookingsForTimeline(eq(orgId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of(b1));
 
         OrganizationMetricsResponse res = metricsService.getOrganizationMetrics(authId, orgId, "30d", null);
@@ -173,13 +169,13 @@ class MetricsServiceTest {
 
         UUID otherProfId = UUID.randomUUID();
 
-        when(bookingRepository.countPendingCompletionBookings(eq(orgId), eq(profId), eq(fixedNow)))
+        when(bookingRepository.countPendingCompletionBookingsByProfessional(eq(orgId), eq(profId), eq(fixedNow)))
             .thenReturn(1L);
-        when(bookingRepository.aggregateStatusMetrics(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.aggregateStatusMetricsByProfessional(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of());
-        when(bookingRepository.aggregateTopServices(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.aggregateTopServicesByProfessional(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of());
-        when(bookingRepository.findCompletedBookingsForTimeline(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
+        when(bookingRepository.findCompletedBookingsForTimelineByProfessional(eq(orgId), eq(profId), any(Instant.class), any(Instant.class)))
             .thenReturn(List.of());
 
         // Call passing otherProfId
@@ -212,10 +208,10 @@ class MetricsServiceTest {
         ownerMembership.setRole(MemberRole.OWNER);
         when(membershipGuard.requireActiveMember(orgId, authId)).thenReturn(ownerMembership);
 
-        when(bookingRepository.countPendingCompletionBookings(eq(orgId), eq(null), eq(fixedNow))).thenReturn(0L);
-        when(bookingRepository.aggregateStatusMetrics(eq(orgId), eq(null), any(), any())).thenReturn(List.of());
-        when(bookingRepository.aggregateTopServices(eq(orgId), eq(null), any(), any())).thenReturn(List.of());
-        when(bookingRepository.findCompletedBookingsForTimeline(eq(orgId), eq(null), any(), any())).thenReturn(List.of());
+        when(bookingRepository.countPendingCompletionBookings(eq(orgId), eq(fixedNow))).thenReturn(0L);
+        when(bookingRepository.aggregateStatusMetrics(eq(orgId), any(), any())).thenReturn(List.of());
+        when(bookingRepository.aggregateTopServices(eq(orgId), any(), any())).thenReturn(List.of());
+        when(bookingRepository.findCompletedBookingsForTimeline(eq(orgId), any(), any())).thenReturn(List.of());
 
         OrganizationMetricsResponse res = metricsService.getOrganizationMetrics(authId, orgId, "month", null);
 

@@ -10,7 +10,6 @@ import com.smartschedule.backend.booking.entity.BookingStatus;
 import com.smartschedule.backend.booking.repository.BookingRepository;
 import com.smartschedule.backend.booking.repository.DailyCompletedAggregateProjection;
 import com.smartschedule.backend.booking.repository.StatusAggregateProjection;
-import com.smartschedule.backend.booking.repository.TopServiceAggregateProjection;
 import com.smartschedule.backend.common.config.TimeConfig;
 import com.smartschedule.backend.common.exception.BusinessRuleException;
 import com.smartschedule.backend.common.exception.ResourceNotFoundException;
@@ -94,9 +93,9 @@ public class MetricsServiceImpl implements MetricsService {
         }
 
         // 1. Live Operational Gauge: pending completion count (independent of period)
-        long pendingCompletionCount = bookingRepository.countPendingCompletionBookings(
-            organizationId, effectiveProfessionalId, now
-        );
+        long pendingCompletionCount = effectiveProfessionalId != null
+            ? bookingRepository.countPendingCompletionBookingsByProfessional(organizationId, effectiveProfessionalId, now)
+            : bookingRepository.countPendingCompletionBookings(organizationId, now);
         OperationalMetricsDto operationalDto = new OperationalMetricsDto(pendingCompletionCount);
 
         // 2. Compute half-open temporal range [T_start, T_end) in America/Sao_Paulo
@@ -129,9 +128,9 @@ public class MetricsServiceImpl implements MetricsService {
         Instant endExclusiveInstant = endDateExclusive.atStartOfDay(TimeConfig.DEFAULT_ZONE).toInstant();
 
         // 3. Status aggregate metrics
-        List<StatusAggregateProjection> statusAggregates = bookingRepository.aggregateStatusMetrics(
-            organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant
-        );
+        List<StatusAggregateProjection> statusAggregates = effectiveProfessionalId != null
+            ? bookingRepository.aggregateStatusMetricsByProfessional(organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant)
+            : bookingRepository.aggregateStatusMetrics(organizationId, startInclusiveInstant, endExclusiveInstant);
 
         Map<BookingStatus, Long> statusCounts = new EnumMap<>(BookingStatus.class);
         for (BookingStatus st : BookingStatus.values()) {
@@ -179,23 +178,17 @@ public class MetricsServiceImpl implements MetricsService {
         }
 
         // 5. Top Services (top 5 by volume and revenue)
-        List<TopServiceAggregateProjection> topServiceAggregates = bookingRepository.aggregateTopServices(
-            organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant
-        );
-        List<TopServiceMetricsDto> topServices = topServiceAggregates.stream()
+        List<TopServiceMetricsDto> topServices = (effectiveProfessionalId != null
+            ? bookingRepository.aggregateTopServicesByProfessional(organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant)
+            : bookingRepository.aggregateTopServices(organizationId, startInclusiveInstant, endExclusiveInstant))
+            .stream()
             .limit(5)
-            .map(ts -> new TopServiceMetricsDto(
-                ts.getServiceId(),
-                ts.getServiceName(),
-                ts.getCompletedCount(),
-                ts.getRevenueCents()
-            ))
             .toList();
 
         // 6. Continuous Daily Timeline for [startDateInclusive, endDateExclusive)
-        List<DailyCompletedAggregateProjection> completedBookings = bookingRepository.findCompletedBookingsForTimeline(
-            organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant
-        );
+        List<DailyCompletedAggregateProjection> completedBookings = effectiveProfessionalId != null
+            ? bookingRepository.findCompletedBookingsForTimelineByProfessional(organizationId, effectiveProfessionalId, startInclusiveInstant, endExclusiveInstant)
+            : bookingRepository.findCompletedBookingsForTimeline(organizationId, startInclusiveInstant, endExclusiveInstant);
 
         Map<LocalDate, DayAggregate> dayMap = new HashMap<>();
         for (DailyCompletedAggregateProjection b : completedBookings) {

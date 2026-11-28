@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,7 +46,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import jakarta.persistence.criteria.Predicate;
 import org.postgresql.util.PSQLException;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -440,8 +443,30 @@ public class BookingServiceImpl implements BookingService {
         Instant rangeEnd = endDate != null
             ? endDate.plusDays(1).atStartOfDay(TimeConfig.DEFAULT_ZONE).toInstant() : null;
 
-        List<BookingEntity> bookings = bookingRepository.findOrganizationBookings(
-            organizationId, effectiveProfessionalId, status, rangeStart, rangeEnd);
+        Specification<BookingEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("organizationId"), organizationId));
+
+            if (effectiveProfessionalId != null) {
+                predicates.add(cb.equal(root.get("professionalId"), effectiveProfessionalId));
+            }
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (rangeStart != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("startTime"), rangeStart));
+            }
+            if (rangeEnd != null) {
+                predicates.add(cb.lessThan(root.get("startTime"), rangeEnd));
+            }
+
+            if (query != null) {
+                query.orderBy(cb.asc(root.get("startTime")));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        List<BookingEntity> bookings = bookingRepository.findAll(spec);
 
         // Collect user IDs to batch-load customers and professionals
         Set<UUID> customerIds = bookings.stream().map(BookingEntity::getCustomerUserId).collect(Collectors.toSet());
