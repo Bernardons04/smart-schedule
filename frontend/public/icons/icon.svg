@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" rx="112" fill="none" stroke="#27272a" stroke-width="8"/>
+
+  <!-- Calendar Base -->
+  <g filter="url(#shadow)" transform="translate(96, 96)">
+    <!-- Calendar Card -->
+    <rect x="0" y="32" width="320" height="272" rx="36" fill="#18181b" stroke="#3f3f46" stroke-width="6"/>
+
+    <!-- Calendar Header Bar with Brand Gradient -->
+    <path d="M 0 68 C 0 48, 16 32, 36 32 L 284 32 C 304 32, 320 48, 320 68 L 320 96 L 0 96 Z" fill="url(#brandGrad)"/>
+
+    <!-- Rings / Spiral Binder -->
+    <rect x="68" y="12" width="20" height="40" rx="10" fill="#f4f4f5"/>
+    <rect x="232" y="12" width="20" height="40" rx="10" fill="#f4f4f5"/>
+
+    <!-- Clock & Smart Schedule Symbol inside Calendar Body -->
+    <!-- Clock circle -->
+    <circle cx="160" cy="196" r="64" fill="#27272a" stroke="url(#brandGrad)" stroke-width="8"/>
+    
+    <!-- Clock Hands (Displaying 09:30 or 10:10 appointment) -->
+    <line x1="160" y1="196" x2="160" y2="156" stroke="#f4f4f5" stroke-width="7" stroke-linecap="round"/>
+    <line x1="160" y1="196" x2="192" y2="208" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="160" cy="196" r="6" fill="#38bdf8"/>
+
+    <!-- Active Indicator Spark -->
+    <circle cx="216" cy="140" r="10" fill="#10b981"/>
+  </g>
+</svg>
