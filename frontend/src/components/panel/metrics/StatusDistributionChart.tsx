@@ -38,19 +38,19 @@ export function StatusDistributionChart({ data }: StatusDistributionChartProps) 
   const total = chartData.reduce((acc, curr) => acc + curr.count, 0);
 
   return (
-    <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 space-y-4">
+    <div className="p-6 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] space-y-4">
       <div>
-        <h2 className="text-base font-bold text-white">Distribuição por Status</h2>
-        <p className="text-xs text-zinc-400 mt-0.5">
+        <h2 className="text-base font-bold text-[var(--ink)]">Distribuição por Status</h2>
+        <p className="text-xs text-[var(--muted)] mt-0.5">
           Proporção de agendamentos registrados no período
         </p>
       </div>
 
       {total === 0 ? (
-        <div className="h-64 flex flex-col items-center justify-center text-center p-6 border border-dashed border-zinc-800 rounded-xl">
+        <div className="h-64 flex flex-col items-center justify-center text-center p-6 border border-dashed border-[var(--line)] rounded-[10px]">
           <span className="text-2xl mb-2">🎯</span>
-          <p className="text-sm font-medium text-zinc-400">Nenhum agendamento registrado</p>
-          <p className="text-xs text-zinc-600 mt-1">
+          <p className="text-sm font-medium text-[var(--muted)]">Nenhum agendamento registrado</p>
+          <p className="text-xs text-[var(--muted)] mt-1">
             Os agendamentos do período selecionado serão categorizados aqui.
           </p>
         </div>
@@ -78,9 +78,9 @@ export function StatusDistributionChart({ data }: StatusDistributionChartProps) 
                       percentage: number;
                     };
                     return (
-                      <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 shadow-xl text-xs space-y-1">
-                        <p className="font-semibold text-white">{item.name}</p>
-                        <p className="text-zinc-300">
+                      <div className="bg-[var(--bg)] border border-[var(--line)] rounded-[10px] p-3 shadow-xl text-xs space-y-1">
+                        <p className="font-semibold text-[var(--ink)]">{item.name}</p>
+                        <p className="text-[var(--ink)]">
                           {item.count} agendamento(s) ({item.percentage.toFixed(1)}%)
                         </p>
                       </div>
@@ -92,7 +92,7 @@ export function StatusDistributionChart({ data }: StatusDistributionChartProps) 
               <Legend
                 verticalAlign="bottom"
                 height={36}
-                formatter={(val) => <span className="text-xs text-zinc-400">{val}</span>}
+                formatter={(val) => <span className="text-xs text-[var(--muted)]">{val}</span>}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -101,3 +101,4 @@ export function StatusDistributionChart({ data }: StatusDistributionChartProps) 
     </div>
   );
 }
+
