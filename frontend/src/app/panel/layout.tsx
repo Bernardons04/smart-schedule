@@ -15,5 +15,5 @@ export default async function PanelLayout({
     redirect("/login");
   }
 
-  return <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">{children}</div>;
+  return <div className="h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-hidden">{children}</div>;
 }

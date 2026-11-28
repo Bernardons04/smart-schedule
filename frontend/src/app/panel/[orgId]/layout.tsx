@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getOrganizations } from "@/lib/api/organizations";
-import { Sidebar } from "@/components/panel/Sidebar";
-import { Header } from "@/components/panel/Header";
+import { PanelShell } from "@/components/panel/PanelShell";
 import { notFound, redirect } from "next/navigation";
 
 export default async function OrgShellLayout({
@@ -33,17 +32,19 @@ export default async function OrgShellLayout({
     notFound();
   }
 
+  const userAvatarUrl =
+    (session.user.user_metadata?.avatar_url as string | undefined) ||
+    (session.user.user_metadata?.picture as string | undefined) ||
+    null;
+
   return (
-    <div className="flex-1 flex flex-col min-h-screen">
-      <Header
-        currentOrg={currentOrg}
-        organizations={orgs}
-        userEmail={session.user.email || ""}
-      />
-      <div className="flex-1 flex">
-        <Sidebar />
-        <main className="flex-1 p-6 overflow-y-auto">{children}</main>
-      </div>
-    </div>
+    <PanelShell
+      currentOrg={currentOrg}
+      organizations={orgs}
+      userEmail={session.user.email || ""}
+      userAvatarUrl={userAvatarUrl}
+    >
+      {children}
+    </PanelShell>
   );
 }
