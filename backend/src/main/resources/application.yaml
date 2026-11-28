@@ -25,6 +25,10 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+supabase:
+  url: ${SUPABASE_URL}
+  service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
+
 app:
   security:
     jwt:

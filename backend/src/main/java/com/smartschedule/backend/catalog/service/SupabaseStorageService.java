@@ -1,14 +1,17 @@
 package com.smartschedule.backend.catalog.service;
 
+import com.smartschedule.backend.common.exception.StorageException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.channels.UnresolvedAddressException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 @Service
 public class SupabaseStorageService implements StorageService {
@@ -20,8 +23,10 @@ public class SupabaseStorageService implements StorageService {
     private final HttpClient httpClient;
 
     public SupabaseStorageService(
-            @Value("${supabase.url:https://example.supabase.co}") String supabaseUrl,
-            @Value("${supabase.service-role-key:dummy-service-role-key}") String serviceRoleKey) {
+            @Value("${supabase.url}") String supabaseUrl,
+            @Value("${supabase.service-role-key}") String serviceRoleKey) {
+        Assert.hasText(supabaseUrl, "supabase.url must not be blank — check SUPABASE_URL env var");
+        Assert.hasText(serviceRoleKey, "supabase.service-role-key must not be blank — check SUPABASE_SERVICE_ROLE_KEY env var");
         this.supabaseUrl = supabaseUrl.replaceAll("/+$", "");
         this.serviceRoleKey = serviceRoleKey;
         this.httpClient = HttpClient.newHttpClient();
@@ -45,16 +50,32 @@ public class SupabaseStorageService implements StorageService {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                log.error("Storage authentication failed: bucket={} status={}", bucket, response.statusCode());
+                throw new StorageException("Storage authentication failed — verify SUPABASE_SERVICE_ROLE_KEY");
+            }
+
+            if (response.statusCode() == 404) {
+                log.error("Storage bucket not found: bucket={}", bucket);
+                throw new StorageException("Storage bucket '" + bucket + "' not found — run pending migrations");
+            }
+
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.error("Failed to upload file to Supabase Storage: status={} body={}",
-                        response.statusCode(), response.body());
-                throw new RuntimeException("Storage upload failed with HTTP status " + response.statusCode());
+                log.error("Storage upload failed: bucket={} path={} status={} body={}",
+                        bucket, normalizedPath, response.statusCode(), response.body());
+                throw new StorageException("Storage upload failed with HTTP " + response.statusCode());
             }
 
             return String.format("%s/storage/v1/object/public/%s/%s", supabaseUrl, bucket, normalizedPath);
+
+        } catch (StorageException e) {
+            throw e;
+        } catch (java.net.ConnectException | UnresolvedAddressException e) {
+            log.error("Cannot reach Supabase Storage at '{}' — check SUPABASE_URL env var", supabaseUrl);
+            throw new StorageException("Cannot connect to Supabase Storage: " + e.getMessage(), e);
         } catch (Exception e) {
-            log.error("Exception during upload to Supabase Storage: path={}", normalizedPath, e);
-            throw new RuntimeException("Storage upload error: " + e.getMessage(), e);
+            log.error("Unexpected exception during upload to Supabase Storage: bucket={} path={}", bucket, normalizedPath, e);
+            throw new StorageException("Storage upload error: " + e.getMessage(), e);
         }
     }
 

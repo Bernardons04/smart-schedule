@@ -97,6 +97,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(com.smartschedule.backend.common.exception.StorageException.class)
+    public ProblemDetail handleStorageException(com.smartschedule.backend.common.exception.StorageException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Storage Service Unavailable");
+        problem.setType(URI.create("https://smartschedule.com/errors/storage-unavailable"));
+        problem.setProperty("timestamp", Instant.now(clock));
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
