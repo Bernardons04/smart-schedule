@@ -128,6 +128,8 @@ public class PublicOrganizationServiceImpl implements PublicOrganizationService 
             org.getAddressText(),
             org.getContactPhone(),
             org.getCancellationNoticeHours(),
+            org.getPrimaryColor() != null ? org.getPrimaryColor() : "#0F5257",
+            org.getThemeMode() != null ? org.getThemeMode() : "dark",
             serviceDtos,
             professionalDtos
         );

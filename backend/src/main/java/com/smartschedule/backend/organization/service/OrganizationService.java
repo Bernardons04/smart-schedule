@@ -23,4 +23,8 @@ public interface OrganizationService {
     MemberResponse inviteMember(UUID authId, UUID organizationId, InviteMemberRequest request);
 
     void deactivateMember(UUID authId, UUID organizationId, UUID targetUserId);
+
+    OrganizationResponse uploadOrganizationLogo(UUID authId, UUID organizationId, byte[] imageBytes, String contentType);
+
+    OrganizationResponse uploadOrganizationCover(UUID authId, UUID organizationId, byte[] imageBytes, String contentType);
 }

@@ -36,6 +36,12 @@ public class OrganizationEntity {
     @Column(name = "cancellation_notice_hours", nullable = false)
     private int cancellationNoticeHours = 2;
 
+    @Column(name = "primary_color", nullable = false)
+    private String primaryColor = "#0F5257";
+
+    @Column(name = "theme_mode", nullable = false)
+    private String themeMode = "dark";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -46,6 +52,7 @@ public class OrganizationEntity {
 
     public OrganizationEntity(UUID id, String name, String slug, String logoUrl, String coverUrl,
                               String addressText, String contactPhone, int cancellationNoticeHours,
+                              String primaryColor, String themeMode,
                               Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.name = name;
@@ -55,8 +62,17 @@ public class OrganizationEntity {
         this.addressText = addressText;
         this.contactPhone = contactPhone;
         this.cancellationNoticeHours = cancellationNoticeHours;
+        this.primaryColor = primaryColor != null ? primaryColor : "#0F5257";
+        this.themeMode = themeMode != null ? themeMode : "dark";
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public OrganizationEntity(UUID id, String name, String slug, String logoUrl, String coverUrl,
+                              String addressText, String contactPhone, int cancellationNoticeHours,
+                              Instant createdAt, Instant updatedAt) {
+        this(id, name, slug, logoUrl, coverUrl, addressText, contactPhone, cancellationNoticeHours,
+             "#0F5257", "dark", createdAt, updatedAt);
     }
 
     public UUID getId() {
@@ -121,6 +137,22 @@ public class OrganizationEntity {
 
     public void setCancellationNoticeHours(int cancellationNoticeHours) {
         this.cancellationNoticeHours = cancellationNoticeHours;
+    }
+
+    public String getPrimaryColor() {
+        return primaryColor;
+    }
+
+    public void setPrimaryColor(String primaryColor) {
+        this.primaryColor = primaryColor;
+    }
+
+    public String getThemeMode() {
+        return themeMode;
+    }
+
+    public void setThemeMode(String themeMode) {
+        this.themeMode = themeMode;
     }
 
     public Instant getCreatedAt() {

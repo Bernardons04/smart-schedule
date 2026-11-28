@@ -17,6 +17,7 @@ import com.smartschedule.backend.organization.dto.CreateOrganizationRequest;
 import com.smartschedule.backend.organization.dto.InviteMemberRequest;
 import com.smartschedule.backend.organization.dto.MemberResponse;
 import com.smartschedule.backend.organization.dto.OrganizationResponse;
+import com.smartschedule.backend.organization.dto.UpdateOrganizationRequest;
 import com.smartschedule.backend.organization.entity.MemberRole;
 import com.smartschedule.backend.organization.entity.MembershipEntity;
 import com.smartschedule.backend.organization.entity.MembershipId;
@@ -53,6 +54,8 @@ class OrganizationServiceTest {
     private SlugService slugService;
     @Mock
     private MembershipGuard membershipGuard;
+    @Mock
+    private com.smartschedule.backend.catalog.service.StorageService storageService;
 
     private final Clock clock = new TimeConfig().clock();
     private OrganizationService organizationService;
@@ -67,6 +70,7 @@ class OrganizationServiceTest {
             txService,
             slugService,
             membershipGuard,
+            storageService,
             clock
         );
     }
@@ -156,5 +160,47 @@ class OrganizationServiceTest {
         when(membershipGuard.requireActiveMember(orgId, authId)).thenThrow(new NotOrganizationMemberException("Not a member"));
 
         assertThrows(NotOrganizationMemberException.class, () -> organizationService.getOrganization(authId, orgId));
+    }
+
+    @Test
+    void shouldUpdateOrganizationBrandingWithValidValues() {
+        UUID authId = UUID.randomUUID();
+        UUID orgId = UUID.randomUUID();
+
+        OrganizationEntity existingOrg = new OrganizationEntity(
+            orgId, "Barbearia", "barbearia", null, null, null, null, 2, Instant.now(clock), Instant.now(clock)
+        );
+
+        when(organizationRepository.findById(orgId)).thenReturn(Optional.of(existingOrg));
+        when(organizationRepository.save(any(OrganizationEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateOrganizationRequest request = new UpdateOrganizationRequest(
+            null, null, null, null, null, null, "#AABBCC", "light"
+        );
+
+        OrganizationResponse updated = organizationService.updateOrganization(authId, orgId, request);
+
+        assertEquals("#AABBCC", updated.primaryColor());
+        assertEquals("light", updated.themeMode());
+        assertEquals("#AABBCC", existingOrg.getPrimaryColor());
+        assertEquals("light", existingOrg.getThemeMode());
+    }
+
+    @Test
+    void shouldRejectInvalidThemeModeInService() {
+        UUID authId = UUID.randomUUID();
+        UUID orgId = UUID.randomUUID();
+
+        OrganizationEntity existingOrg = new OrganizationEntity(
+            orgId, "Barbearia", "barbearia", null, null, null, null, 2, Instant.now(clock), Instant.now(clock)
+        );
+
+        when(organizationRepository.findById(orgId)).thenReturn(Optional.of(existingOrg));
+
+        UpdateOrganizationRequest request = new UpdateOrganizationRequest(
+            null, null, null, null, null, null, null, "invalid-theme"
+        );
+
+        assertThrows(BusinessRuleException.class, () -> organizationService.updateOrganization(authId, orgId, request));
     }
 }

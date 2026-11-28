@@ -12,6 +12,8 @@ public record PublicOrganizationResponse(
     String addressText,
     String contactPhone,
     int cancellationNoticeHours,
+    String primaryColor,
+    String themeMode,
     List<PublicServiceDto> services,
     List<PublicProfessionalDto> professionals
 ) {}

@@ -1,6 +1,8 @@
 package com.smartschedule.backend.organization.controller;
 
 import com.smartschedule.backend.common.security.AuthUtils;
+import com.smartschedule.backend.identity.config.AuthenticatedUser;
+import com.smartschedule.backend.identity.service.UserService;
 import com.smartschedule.backend.organization.dto.CreateOrganizationRequest;
 import com.smartschedule.backend.organization.dto.InviteMemberRequest;
 import com.smartschedule.backend.organization.dto.MemberResponse;
@@ -14,8 +16,11 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -23,7 +28,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/v1/organizations")
@@ -32,17 +40,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrganizationController {
 
     private final OrganizationService organizationService;
+    private final UserService userService;
 
-    public OrganizationController(OrganizationService organizationService) {
+    public OrganizationController(OrganizationService organizationService, UserService userService) {
         this.organizationService = organizationService;
+        this.userService = userService;
+    }
+
+    private void reconcileUserFromJwt(Jwt jwt) {
+        if (jwt != null) {
+            AuthenticatedUser auth = AuthenticatedUser.fromJwt(jwt);
+            userService.reconcileUser(
+                auth.getAuthId(),
+                auth.getEmail(),
+                auth.getName(),
+                auth.getAvatarUrl()
+            );
+        }
     }
 
     @PostMapping
     @Operation(summary = "Create a new organization", description = "Creates organization, assigns creator as OWNER, and provisions professional profile")
     public ResponseEntity<OrganizationResponse> createOrganization(
+        @AuthenticationPrincipal Jwt jwt,
         Authentication authentication,
         @Valid @RequestBody CreateOrganizationRequest request
     ) {
+        reconcileUserFromJwt(jwt);
         UUID authId = AuthUtils.getAuthId(authentication);
         OrganizationResponse response = organizationService.createOrganization(authId, request);
         return ResponseEntity.created(URI.create("/api/v1/organizations/" + response.id())).body(response);
@@ -50,7 +74,11 @@ public class OrganizationController {
 
     @GetMapping
     @Operation(summary = "List user organizations", description = "Returns all organizations where the authenticated user is an active member")
-    public ResponseEntity<List<OrganizationResponse>> getUserOrganizations(Authentication authentication) {
+    public ResponseEntity<List<OrganizationResponse>> getUserOrganizations(
+        @AuthenticationPrincipal Jwt jwt,
+        Authentication authentication
+    ) {
+        reconcileUserFromJwt(jwt);
         UUID authId = AuthUtils.getAuthId(authentication);
         return ResponseEntity.ok(organizationService.getUserOrganizations(authId));
     }
@@ -108,5 +136,39 @@ public class OrganizationController {
         UUID authId = AuthUtils.getAuthId(authentication);
         organizationService.deactivateMember(authId, orgId, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/{orgId}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload organization logo", description = "Uploads logo image to organization-assets bucket in Supabase Storage (OWNER only)")
+    public ResponseEntity<OrganizationResponse> uploadOrganizationLogo(
+        Authentication authentication,
+        @PathVariable UUID orgId,
+        @RequestParam("file") MultipartFile file
+    ) throws IOException {
+        UUID authId = AuthUtils.getAuthId(authentication);
+        OrganizationResponse response = organizationService.uploadOrganizationLogo(
+            authId,
+            orgId,
+            file.getBytes(),
+            file.getContentType()
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping(value = "/{orgId}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload organization cover", description = "Uploads banner/cover image to organization-assets bucket in Supabase Storage (OWNER only)")
+    public ResponseEntity<OrganizationResponse> uploadOrganizationCover(
+        Authentication authentication,
+        @PathVariable UUID orgId,
+        @RequestParam("file") MultipartFile file
+    ) throws IOException {
+        UUID authId = AuthUtils.getAuthId(authentication);
+        OrganizationResponse response = organizationService.uploadOrganizationCover(
+            authId,
+            orgId,
+            file.getBytes(),
+            file.getContentType()
+        );
+        return ResponseEntity.ok(response);
     }
 }

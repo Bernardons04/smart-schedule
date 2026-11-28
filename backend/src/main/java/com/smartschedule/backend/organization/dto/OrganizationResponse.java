@@ -14,6 +14,8 @@ public record OrganizationResponse(
     String addressText,
     String contactPhone,
     int cancellationNoticeHours,
+    String primaryColor,
+    String themeMode,
     MemberRole role,
     Instant createdAt,
     Instant updatedAt
@@ -28,6 +30,8 @@ public record OrganizationResponse(
             entity.getAddressText(),
             entity.getContactPhone(),
             entity.getCancellationNoticeHours(),
+            entity.getPrimaryColor() != null ? entity.getPrimaryColor() : "#0F5257",
+            entity.getThemeMode() != null ? entity.getThemeMode() : "dark",
             role,
             entity.getCreatedAt(),
             entity.getUpdatedAt()
