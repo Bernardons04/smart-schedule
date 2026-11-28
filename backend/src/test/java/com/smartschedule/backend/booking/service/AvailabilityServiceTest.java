@@ -251,6 +251,67 @@ class AvailabilityServiceTest {
     }
 
     @Test
+    @DisplayName("Blocks 15-minute slot when CONFIRMED booking occupies that exact time")
+    void fifteenMinuteBookingBlocksExactSlot() {
+        mockPrerequisites(true, true, true, true, 15);
+
+        // Split shift: 09:00-12:00 and 13:00-18:00 (Diego-style with lunch break)
+        ZoneId zone = TimeConfig.DEFAULT_ZONE;
+        WorkingHourEntity morning   = new WorkingHourEntity(UUID.randomUUID(), profId, 1, LocalTime.of(9, 0), LocalTime.of(12, 0), Instant.now());
+        WorkingHourEntity afternoon = new WorkingHourEntity(UUID.randomUUID(), profId, 1, LocalTime.of(13, 0), LocalTime.of(18, 0), Instant.now());
+        when(workingHourRepository.findAllByProfessionalIdOrderByDayOfWeekAscStartTimeAsc(profId))
+            .thenReturn(List.of(morning, afternoon));
+
+        // CONFIRMED 15-min booking at 14:00–14:15 BRT (within afternoon shift)
+        Instant bStart = targetDate.atTime(14, 0).atZone(zone).toInstant();
+        Instant bEnd   = targetDate.atTime(14, 15).atZone(zone).toInstant();
+        BookingEntity booking = new BookingEntity(
+            UUID.randomUUID(), orgId, profId, serviceId, UUID.randomUUID(),
+            bStart, bEnd, 2500, "Acabamento", 15, BookingStatus.CONFIRMED, null, null, Instant.now(), Instant.now()
+        );
+        when(bookingRepository.findOccupiedBookingsIntersecting(eq(orgId), eq(profId), any(), any(), any()))
+            .thenReturn(List.of(booking));
+        when(timeOffRepository.findConflictingTimeOffs(eq(orgId), eq(profId), any(), any()))
+            .thenReturn(List.of());
+
+        AvailabilityResponse response = availabilityService.getAvailability(orgId, profId, serviceId, targetDate);
+        List<AvailableSlotDto> slots = response.slots();
+
+        // 14:00 must be blocked; 14:30 must still be available
+        boolean has1400 = slots.stream().anyMatch(s -> "14:00".equals(s.startTime().toLocalTime().toString()));
+        boolean has1430 = slots.stream().anyMatch(s -> "14:30".equals(s.startTime().toLocalTime().toString()));
+        assertFalse(has1400, "14:00 slot must be blocked by the CONFIRMED 15-min booking");
+        assertTrue(has1430,  "14:30 slot must remain available");
+        // 6 morning slots (09:00-11:30) + 9 afternoon slots (13:00–13:30, 14:30–17:30) = 15
+        assertEquals(15, slots.size(), "Expected 15 available slots with 14:00 blocked");
+    }
+
+    @Test
+    @DisplayName("Break period between shifts generates no slot at the boundary (12:00 with 15-min service)")
+    void breakBetweenShiftsGeneratesNoSlotAtShiftBoundary() {
+        mockPrerequisites(true, true, true, true, 15);
+
+        ZoneId zone = TimeConfig.DEFAULT_ZONE;
+        WorkingHourEntity morning   = new WorkingHourEntity(UUID.randomUUID(), profId, 1, LocalTime.of(9, 0), LocalTime.of(12, 0), Instant.now());
+        WorkingHourEntity afternoon = new WorkingHourEntity(UUID.randomUUID(), profId, 1, LocalTime.of(13, 0), LocalTime.of(18, 0), Instant.now());
+        when(workingHourRepository.findAllByProfessionalIdOrderByDayOfWeekAscStartTimeAsc(profId))
+            .thenReturn(List.of(morning, afternoon));
+        when(bookingRepository.findOccupiedBookingsIntersecting(eq(orgId), eq(profId), any(), any(), any()))
+            .thenReturn(List.of());
+        when(timeOffRepository.findConflictingTimeOffs(eq(orgId), eq(profId), any(), any()))
+            .thenReturn(List.of());
+
+        AvailabilityResponse response = availabilityService.getAvailability(orgId, profId, serviceId, targetDate);
+        List<AvailableSlotDto> slots = response.slots();
+
+        // 12:00 must NEVER appear: candidateEnd = 12:15 > shiftEnd = 12:00 → rejected
+        boolean has1200 = slots.stream().anyMatch(s -> "12:00".equals(s.startTime().toLocalTime().toString()));
+        boolean has1130 = slots.stream().anyMatch(s -> "11:30".equals(s.startTime().toLocalTime().toString()));
+        assertFalse(has1200, "12:00 slot must NOT be generated when shift ends exactly at 12:00");
+        assertTrue(has1130,  "11:30 must be the last morning slot (ends 11:45 ≤ 12:00)");
+    }
+
+    @Test
     @DisplayName("Discards past slots based on Clock.instant()")
     void discardsPastSlots() {
         // Fix clock at 09:15 AM BRT on the target day
