@@ -4,6 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "test:unit": "tsx --test src/**/*.test.ts",
+    "test:e2e:open-chrome": "node -e \"const cp = require('child_process'), path = require('path'); const p = path.resolve('.auth/.chrome-temp-profile'); cp.spawn('C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe', ['--remote-debugging-port=9222', `--user-data-dir=${p}`, '--no-first-run', '--no-default-browser-check', 'http://localhost:3000/login'], { detached: true, stdio: 'ignore' }).unref();\"",
+    "test:e2e:capture-auth": "tsx scripts/capture-auth.ts",
+    "test:e2e:auth-setup": "npm run build && playwright test --project=setup",
+    "test:e2e:public": "npm run build && playwright test e2e/public --project=desktop --project=mobile",
+    "test:e2e:authenticated": "npm run build && playwright test e2e/authenticated --project=desktop --project=mobile",
+    "test:e2e": "npm run build && playwright test e2e/public e2e/authenticated --project=desktop --project=mobile",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -15,6 +22,8 @@
     "@fullcalendar/timegrid": "^6.1.22",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.82.0",
     "luxon": "^3.7.2",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -23,6 +32,7 @@
     "sweetalert2": "^11.26.26"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/luxon": "^3.7.6",
     "@types/node": "^20",
@@ -31,6 +41,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
