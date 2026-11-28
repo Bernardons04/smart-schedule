@@ -12,6 +12,8 @@ export interface Organization {
   addressText?: string | null;
   contactPhone?: string | null;
   cancellationNoticeHours: number;
+  primaryColor?: string;
+  themeMode?: "light" | "dark";
   role: "OWNER" | "COLLABORATOR";
   createdAt: string;
   updatedAt: string;
@@ -95,4 +97,86 @@ export async function deactivateMember(token: string, orgId: string, userId: str
   return fetchWithAuth(`/api/v1/organizations/${orgId}/members/${userId}`, token, {
     method: "DELETE",
   });
+}
+
+export interface UpdateOrganizationInput {
+  name?: string;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+  addressText?: string | null;
+  contactPhone?: string | null;
+  cancellationNoticeHours?: number;
+  primaryColor?: string;
+  themeMode?: "light" | "dark";
+}
+
+export async function updateOrganization(
+  token: string,
+  orgId: string,
+  data: UpdateOrganizationInput
+): Promise<Organization> {
+  return fetchWithAuth(`/api/v1/organizations/${orgId}`, token, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function uploadOrganizationLogo(
+  token: string,
+  orgId: string,
+  file: File
+): Promise<Organization> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${baseUrl}/api/v1/organizations/${orgId}/logo`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    let problem: ProblemDetail | null = null;
+    try {
+      problem = await res.json();
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, problem, "Falha ao enviar logo da organização");
+  }
+
+  return res.json();
+}
+
+export async function uploadOrganizationCover(
+  token: string,
+  orgId: string,
+  file: File
+): Promise<Organization> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${baseUrl}/api/v1/organizations/${orgId}/cover`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    let problem: ProblemDetail | null = null;
+    try {
+      problem = await res.json();
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, problem, "Falha ao enviar capa da organização");
+  }
+
+  return res.json();
 }

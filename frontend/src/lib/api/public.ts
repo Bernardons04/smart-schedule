@@ -27,14 +27,16 @@ export interface PublicOrganizationResponse {
   addressText?: string | null;
   contactPhone?: string | null;
   cancellationNoticeHours: number;
+  primaryColor?: string;
+  themeMode?: "light" | "dark";
   services: PublicService[];
   professionals: PublicProfessional[];
 }
 
 export interface AvailableSlotDto {
-  startTime: string; // ISO Instant
-  endTime: string;   // ISO Instant
-  available: boolean;
+  startTime: string; // ISO OffsetDateTime
+  endTime: string;   // ISO OffsetDateTime
+  available?: boolean; // Optional; all slots returned by the availability endpoint represent available slots unless explicitly false
 }
 
 export interface AvailabilityResponse {
