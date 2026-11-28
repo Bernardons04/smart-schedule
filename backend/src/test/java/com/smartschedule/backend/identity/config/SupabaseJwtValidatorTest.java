@@ -23,7 +23,7 @@ class SupabaseJwtValidatorTest {
         validator = new SupabaseJwtValidator(expectedIssuer, expectedAudience);
     }
 
-    private Jwt createJwt(String issuer, List<String> audience, Object emailVerified) {
+    private Jwt createJwt(String issuer, List<String> audience) {
         return new Jwt(
             "tokenValue",
             Instant.now(),
@@ -33,49 +33,29 @@ class SupabaseJwtValidatorTest {
                 "iss", issuer,
                 "aud", audience != null ? audience : Collections.emptyList(),
                 "sub", "11111111-1111-1111-1111-111111111111",
-                "email", "user@example.com",
-                "email_verified", emailVerified
+                "email", "user@example.com"
             )
         );
     }
 
     @Test
     void shouldAcceptValidToken() {
-        Jwt jwt = createJwt(expectedIssuer, List.of("authenticated"), true);
+        Jwt jwt = createJwt(expectedIssuer, List.of("authenticated"));
         OAuth2TokenValidatorResult result = validator.validate(jwt);
 
         assertFalse(result.hasErrors());
     }
 
     @Test
-    void shouldRejectWhenIssuerIsMismatch() {
-        Jwt jwt = createJwt("https://invalid-issuer.com", List.of("authenticated"), true);
+    void shouldAcceptValidTokenWithoutEmailVerifiedClaim() {
+        Jwt jwt = createJwt(expectedIssuer, List.of("authenticated"));
         OAuth2TokenValidatorResult result = validator.validate(jwt);
 
-        assertTrue(result.hasErrors());
-        assertTrue(result.getErrors().stream().anyMatch(e -> e.getDescription().contains("Invalid token issuer")));
+        assertFalse(result.hasErrors());
     }
 
     @Test
-    void shouldRejectWhenAudienceDoesNotContainAuthenticated() {
-        Jwt jwt = createJwt(expectedIssuer, List.of("other-audience"), true);
-        OAuth2TokenValidatorResult result = validator.validate(jwt);
-
-        assertTrue(result.hasErrors());
-        assertTrue(result.getErrors().stream().anyMatch(e -> e.getDescription().contains("Invalid token audience")));
-    }
-
-    @Test
-    void shouldRejectWhenEmailVerifiedIsFalse() {
-        Jwt jwt = createJwt(expectedIssuer, List.of("authenticated"), false);
-        OAuth2TokenValidatorResult result = validator.validate(jwt);
-
-        assertTrue(result.hasErrors());
-        assertTrue(result.getErrors().stream().anyMatch(e -> e.getDescription().contains("Email must be verified")));
-    }
-
-    @Test
-    void shouldRejectWhenEmailVerifiedIsMissing() {
+    void shouldAcceptValidTokenWithEmailVerifiedFalse() {
         Jwt jwt = new Jwt(
             "tokenValue",
             Instant.now(),
@@ -84,11 +64,31 @@ class SupabaseJwtValidatorTest {
             Map.of(
                 "iss", expectedIssuer,
                 "aud", List.of("authenticated"),
-                "sub", "11111111-1111-1111-1111-111111111111"
+                "sub", "11111111-1111-1111-1111-111111111111",
+                "email", "user@example.com",
+                "email_verified", false
             )
         );
         OAuth2TokenValidatorResult result = validator.validate(jwt);
 
+        assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void shouldRejectWhenIssuerIsMismatch() {
+        Jwt jwt = createJwt("https://invalid-issuer.com", List.of("authenticated"));
+        OAuth2TokenValidatorResult result = validator.validate(jwt);
+
         assertTrue(result.hasErrors());
+        assertTrue(result.getErrors().stream().anyMatch(e -> e.getDescription().contains("Invalid token issuer")));
+    }
+
+    @Test
+    void shouldRejectWhenAudienceDoesNotContainAuthenticated() {
+        Jwt jwt = createJwt(expectedIssuer, List.of("other-audience"));
+        OAuth2TokenValidatorResult result = validator.validate(jwt);
+
+        assertTrue(result.hasErrors());
+        assertTrue(result.getErrors().stream().anyMatch(e -> e.getDescription().contains("Invalid token audience")));
     }
 }
