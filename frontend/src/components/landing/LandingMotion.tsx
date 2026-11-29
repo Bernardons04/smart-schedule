@@ -118,7 +118,7 @@ export function LandingMotion() {
             {
               clipPath: "inset(0% 0% 0% 0% round 10px)",
               ease: "none",
-              scrollTrigger: { trigger: frame, start: "top 90%", end: "top 40%", scrub: true },
+              scrollTrigger: { trigger: frame, start: "top 95%", end: "top 40%", scrub: true },
             },
           );
           const img = frame.querySelector("img");
@@ -129,7 +129,7 @@ export function LandingMotion() {
               {
                 scale: 1,
                 ease: "none",
-                scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: true },
+                scrollTrigger: { trigger: frame, start: "top 95%", end: "top 40%", scrub: true },
               },
             );
           }

@@ -186,10 +186,11 @@ export default function HomePage() {
           <div data-hero-fade className={`${wrap} mt-20 pr-10 sm:pr-8 md:pr-24 lg:pr-12`}>
             <div data-hero-shot className="mx-auto max-w-6xl">
               <Shot
+                src="/images/landing/dashboard-overview.png"
                 framed={false}
                 eager
                 tone="dark"
-                ratio="aspect-[16/10]"
+                ratio="aspect-[16/9]"
                 width={1600}
                 height={1000}
                 alt="Dashboard administrativo do SmartSchedule com visão geral da operação."
@@ -273,6 +274,7 @@ export default function HomePage() {
             <div className="order-1 flex justify-center lg:order-2 lg:justify-end">
               <div data-pin className="self-start">
                 <Shot
+                  src="/images/landing/public-booking-page.png"
                   ratio="aspect-[9/19]"
                   width={780}
                   height={1650}
@@ -298,6 +300,7 @@ export default function HomePage() {
 
             <div data-speed="0.25" className="mt-16 lg:mt-24">
               <Shot
+                src="/images/landing/appointments-management.png"
                 tone="dark"
                 ratio="aspect-[16/10]"
                 width={1600}
@@ -355,6 +358,7 @@ export default function HomePage() {
               <div className="flex flex-col gap-10 lg:gap-16">
                 <div data-speed="0.15">
                   <Shot
+                    src="/images/landing/team-management.png"
                     ratio="aspect-[16/10]"
                     width={1600}
                     height={1000}
@@ -363,6 +367,7 @@ export default function HomePage() {
                 </div>
                 <div data-speed="0.35" className="lg:w-[82%] lg:self-end">
                   <Shot
+                    src="/images/landing/services-management.png"
                     ratio="aspect-[4/3]"
                     width={1200}
                     height={900}
