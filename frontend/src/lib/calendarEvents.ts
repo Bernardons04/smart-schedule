@@ -48,27 +48,24 @@ export const PROFESSIONAL_PALETTE: ProfessionalColorScheme[] = [
 ];
 
 /**
- * Resolves a deterministic color scheme for a professional given their ID or index.
+ * Resolves a deterministic color scheme for a professional purely from their ID.
+ * Eliminates list-index dependency so that legend and events always match consistently,
+ * including historical bookings of deactivated/removed professionals.
  */
 export function getProfessionalColor(
-  professionalId?: string | null,
-  professionalIndex?: number
+  professionalId?: string | null
 ): ProfessionalColorScheme {
-  if (typeof professionalIndex === "number" && professionalIndex >= 0) {
-    return PROFESSIONAL_PALETTE[professionalIndex % PROFESSIONAL_PALETTE.length];
-  }
-
   if (!professionalId) {
     return PROFESSIONAL_PALETTE[0];
   }
 
-  // Simple stable string hash
-  let hash = 0;
+  // Stable 32-bit FNV-1a inspired string hash
+  let hash = 2166136261;
   for (let i = 0; i < professionalId.length; i++) {
-    hash = (hash << 5) - hash + professionalId.charCodeAt(i);
-    hash |= 0;
+    hash ^= professionalId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  const index = Math.abs(hash) % PROFESSIONAL_PALETTE.length;
+  const index = Math.abs(hash >>> 0) % PROFESSIONAL_PALETTE.length;
   return PROFESSIONAL_PALETTE[index];
 }
 
@@ -106,16 +103,18 @@ export const TIME_OFF_STYLE = {
 
 /**
  * Converts a BookingAdminResponse DTO into a FullCalendar EventInput.
- * When professionalColor is provided, the event will use the professional's distinct color.
+ * When professionalColor is provided or booking.professionalId exists, the event will use the professional's distinct color.
  */
 export function bookingToCalendarEvent(
   booking: BookingAdminResponse,
   colorScheme?: ProfessionalColorScheme
 ): EventInput {
-  // If a professional color scheme is provided, use it; otherwise fallback to status style
-  const bg = colorScheme ? colorScheme.bg : (BOOKING_STATUS_STYLES[booking.status]?.backgroundColor || "#0F5257");
-  const border = colorScheme ? colorScheme.border : (BOOKING_STATUS_STYLES[booking.status]?.borderColor || "#0F5257");
-  const text = colorScheme ? colorScheme.text : (BOOKING_STATUS_STYLES[booking.status]?.textColor || "#FFFFFF");
+  // Always resolve professional color deterministically if not explicitly passed
+  const effectiveColorScheme = colorScheme || (booking.professionalId ? getProfessionalColor(booking.professionalId) : undefined);
+
+  const bg = effectiveColorScheme ? effectiveColorScheme.bg : (BOOKING_STATUS_STYLES[booking.status]?.backgroundColor || "#0F5257");
+  const border = effectiveColorScheme ? effectiveColorScheme.border : (BOOKING_STATUS_STYLES[booking.status]?.borderColor || "#0F5257");
+  const text = effectiveColorScheme ? effectiveColorScheme.text : (BOOKING_STATUS_STYLES[booking.status]?.textColor || "#FFFFFF");
 
   // Title displays customer and service. If pending completion, prepend indicator.
   const pendingPrefix = booking.pendingCompletion ? "⚠️ " : "";

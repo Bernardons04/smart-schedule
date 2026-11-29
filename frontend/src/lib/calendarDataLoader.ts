@@ -15,6 +15,7 @@ export interface LoadCalendarEventsParams {
   startStr: string;
   endStr: string;
   selectedProfId?: string; // empty string or undefined = all
+  selectedStatus?: string; // empty string or undefined = all
   isOwner: boolean;
   currentUserProfId?: string;
   professionals: Professional[];
@@ -48,6 +49,7 @@ export async function loadCalendarEvents(
     startStr,
     endStr,
     selectedProfId,
+    selectedStatus,
     isOwner,
     currentUserProfId,
     professionals,
@@ -61,6 +63,10 @@ export async function loadCalendarEvents(
     startDate,
     endDate,
   };
+
+  if (selectedStatus) {
+    bookingFilters.status = selectedStatus;
+  }
 
   // If a specific professional is selected (or if user is COLLABORATOR), filter by prof
   if (selectedProfId) {
@@ -139,13 +145,9 @@ export async function loadCalendarEvents(
     throw new Error(`Erro ao carregar bloqueios de ${failures[0].professionalName}.`);
   }
 
-  // 5. Convert bookings to FullCalendar EventInput with professional color
-  const profIndexMap = new Map<string, number>();
-  professionals.forEach((p, idx) => profIndexMap.set(p.id, idx));
-
+  // 5. Convert bookings to FullCalendar EventInput with deterministic professional color
   const bookingEvents = (bookings || []).map((booking) => {
-    const profIdx = profIndexMap.get(booking.professionalId);
-    const colorScheme = getProfessionalColor(booking.professionalId, profIdx);
+    const colorScheme = getProfessionalColor(booking.professionalId);
     return bookingToCalendarEvent(booking, colorScheme);
   });
 

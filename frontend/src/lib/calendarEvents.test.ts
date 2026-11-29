@@ -4,6 +4,7 @@ import {
   bookingToCalendarEvent,
   timeOffToCalendarEvent,
   convertCalendarRangeToApiDates,
+  getProfessionalColor,
   BOOKING_STATUS_STYLES,
   TIME_OFF_STYLE,
   BookingEventExtendedProps,
@@ -36,15 +37,16 @@ describe("calendarEvents adapter", () => {
   };
 
   it("converts a CONFIRMED booking to EventInput with correct properties", () => {
+    const profColor = getProfessionalColor("prof-1");
     const event = bookingToCalendarEvent(baseBooking);
 
     assert.equal(event.id, "booking-b1-uuid");
     assert.equal(event.title, "Lucas Cliente — Corte Degradê");
     assert.equal(event.start, "2026-11-26T14:00:00Z");
     assert.equal(event.end, "2026-11-26T14:30:00Z");
-    assert.equal(event.backgroundColor, BOOKING_STATUS_STYLES.CONFIRMED.backgroundColor);
-    assert.equal(event.borderColor, BOOKING_STATUS_STYLES.CONFIRMED.borderColor);
-    assert.equal(event.textColor, BOOKING_STATUS_STYLES.CONFIRMED.textColor);
+    assert.equal(event.backgroundColor, profColor.bg);
+    assert.equal(event.borderColor, profColor.border);
+    assert.equal(event.textColor, profColor.text);
 
     const extProps = event.extendedProps as BookingEventExtendedProps;
     assert.equal(extProps.type, "booking");
@@ -62,18 +64,36 @@ describe("calendarEvents adapter", () => {
     assert.equal(event.title, "⚠️ Lucas Cliente — Corte Degradê");
   });
 
-  it("applies specific styles for COMPLETED, NO_SHOW, and CANCELED statuses", () => {
-    const completed = bookingToCalendarEvent({ ...baseBooking, status: "COMPLETED" });
+  it("applies status styles as fallback only when professionalId is absent", () => {
+    const bookingWithoutProf: BookingAdminResponse = {
+      ...baseBooking,
+      professionalId: "" as any,
+    };
+    const completed = bookingToCalendarEvent({ ...bookingWithoutProf, status: "COMPLETED" });
     assert.equal(completed.backgroundColor, BOOKING_STATUS_STYLES.COMPLETED.backgroundColor);
     assert.equal(completed.borderColor, BOOKING_STATUS_STYLES.COMPLETED.borderColor);
 
-    const noShow = bookingToCalendarEvent({ ...baseBooking, status: "NO_SHOW" });
+    const noShow = bookingToCalendarEvent({ ...bookingWithoutProf, status: "NO_SHOW" });
     assert.equal(noShow.backgroundColor, BOOKING_STATUS_STYLES.NO_SHOW.backgroundColor);
     assert.equal(noShow.borderColor, BOOKING_STATUS_STYLES.NO_SHOW.borderColor);
 
-    const canceled = bookingToCalendarEvent({ ...baseBooking, status: "CANCELED" });
+    const canceled = bookingToCalendarEvent({ ...bookingWithoutProf, status: "CANCELED" });
     assert.equal(canceled.backgroundColor, BOOKING_STATUS_STYLES.CANCELED.backgroundColor);
     assert.equal(canceled.borderColor, BOOKING_STATUS_STYLES.CANCELED.borderColor);
+  });
+
+  it("getProfessionalColor is purely deterministic on professionalId without index dependence", () => {
+    const idA = "0d20efd7-1234-4567-89ab-cdef01234567";
+    const idB = "8f31bca2-9876-5432-10fe-dcba98765432";
+
+    const color1 = getProfessionalColor(idA);
+    const color2 = getProfessionalColor(idA);
+    assert.deepEqual(color1, color2, "Same professional ID must always yield exact same color");
+
+    // Even if called many times or for inactive professionals
+    const colorB1 = getProfessionalColor(idB);
+    const colorB2 = getProfessionalColor(idB);
+    assert.deepEqual(colorB1, colorB2);
   });
 
   it("applies professional color scheme when provided to bookingToCalendarEvent", () => {

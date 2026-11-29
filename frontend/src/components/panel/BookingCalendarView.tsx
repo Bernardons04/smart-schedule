@@ -103,8 +103,8 @@ export function BookingCalendarView({
       {/* Legenda de profissionais inspirada na referência */}
       {professionals.length > 0 && (
         <div className="flex items-center gap-4 flex-wrap px-1">
-          {professionals.map((prof, idx) => {
-            const color = getProfessionalColor(prof.id, idx);
+          {professionals.map((prof) => {
+            const color = getProfessionalColor(prof.id);
             return (
               <div key={prof.id} className="flex items-center gap-2">
                 <span
