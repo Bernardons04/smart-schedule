@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LandingMotion } from "@/components/landing/LandingMotion";
+import NavUserMenu from "@/components/landing/NavUserMenu";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "SmartSchedule — Agendamento online e gestão para negócios de serviços",
@@ -103,7 +105,12 @@ const wrap = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12";
 
 /* ---------- Página ---------- */
 
-export default function HomePage() {
+export default async function HomePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   return (
     <>
       <noscript>
@@ -130,28 +137,32 @@ export default function HomePage() {
       {/* Navegação */}
       <header
         data-nav
-        className="fixed left-1/2 top-4 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-side-line bg-brand/90 p-1.5 pl-5 text-side-ink backdrop-blur"
+        className="fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 items-center justify-between rounded-full border border-side-line bg-brand/90 p-1.5 pl-5 pr-2 text-side-ink backdrop-blur"
       >
-        <Link href="/" className="mr-2 text-[15px] font-bold tracking-[-0.02em]">
+        <Link href="/" className="shrink-0 text-[15px] font-bold tracking-[-0.02em]">
           SmartSchedule
         </Link>
-        <nav aria-label="Seções" className="hidden items-center md:flex">
+        <nav
+          aria-label="Seções"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex"
+        >
           {[
             ["#agendamento", "Agendamento"],
             ["#operacao", "Operação"],
             ["#equipe", "Equipe e serviços"],
           ].map(([href, label]) => (
-            <a key={href} href={href} className="rounded-full px-3 py-2 text-[14px] text-side-ink/80 transition hover:text-side-ink">
+            <a
+              key={href}
+              href={href}
+              className="rounded-full text-nowrap px-3 py-2 text-[14px] text-side-ink/80 transition hover:text-side-ink"
+            >
               {label}
             </a>
           ))}
         </nav>
-        <Link
-          href="/panel"
-          className="rounded-full bg-side-ink px-4 py-2 text-[14px] font-semibold text-brand transition hover:brightness-95"
-        >
-          Acessar painel
-        </Link>
+        <div className="shrink-0">
+          <NavUserMenu user={user} />
+        </div>
       </header>
 
       <main data-custom-scrollbar className="flex-1 bg-bg">
