@@ -198,7 +198,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public List<MemberResponse> getOrganizationMembers(UUID authId, UUID organizationId) {
         membershipGuard.requireActiveMember(organizationId, authId);
 
-        List<MembershipEntity> memberships = membershipRepository.findAllByOrganizationId(organizationId);
+        List<MembershipEntity> memberships = membershipRepository.findActiveMembershipsByOrganizationId(organizationId);
 
         return memberships.stream().map(m -> {
             UserEntity user = userRepository.findById(m.getUserId()).orElse(null);
@@ -257,7 +257,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         membership.setRole(MemberRole.COLLABORATOR);
         membershipRepository.save(membership);
 
-        // 3. Ensure professional profile exists
+        // 3. Ensure professional profile exists and is active
         Optional<ProfessionalEntity> existingProf = professionalRepository.findByOrganizationIdAndUserId(organizationId, user.getId());
         if (existingProf.isEmpty()) {
             ProfessionalEntity professional = new ProfessionalEntity(
@@ -270,6 +270,13 @@ public class OrganizationServiceImpl implements OrganizationService {
                 now
             );
             professionalRepository.save(professional);
+        } else {
+            ProfessionalEntity professional = existingProf.get();
+            if (!professional.isActive()) {
+                professional.setActive(true);
+                professional.setUpdatedAt(now);
+                professionalRepository.save(professional);
+            }
         }
 
         return new MemberResponse(

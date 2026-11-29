@@ -168,14 +168,14 @@ export default function TeamPage() {
     }
   }
 
-  // 2. Desativar acesso do membro
-  async function handleDeactivate(member: Member) {
+  // 2. Remover colaborador da organização
+  async function handleRemoveMember(member: Member) {
     const result = await Swal.fire({
-      title: "Desativar acesso?",
-      text: `Deseja revogar o acesso de ${member.name || member.email} à organização? O perfil profissional associado também será desativado.`,
+      title: "Remover colaborador?",
+      text: `Deseja remover o vínculo de ${member.name || member.email} com a organização? O acesso e a disponibilidade do profissional serão revogados.`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Sim, desativar",
+      confirmButtonText: "Sim, remover",
       cancelButtonText: "Cancelar",
       confirmButtonColor: "#ef4444",
     });
@@ -193,8 +193,8 @@ export default function TeamPage() {
 
       Swal.fire({
         icon: "success",
-        title: "Acesso desativado",
-        text: "O membro foi desativado com sucesso.",
+        title: "Colaborador removido",
+        text: "O colaborador foi removido com sucesso.",
         timer: 2000,
         showConfirmButton: false,
       });
@@ -208,7 +208,7 @@ export default function TeamPage() {
       setProfessionals(profsData);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Erro ao desativar membro";
+        err instanceof Error ? err.message : "Erro ao remover colaborador";
       Swal.fire({
         icon: "error",
         title: "Erro",
@@ -534,15 +534,15 @@ export default function TeamPage() {
                       )}
                     </div>
 
-                    {/* Botão Desativar acesso (Apenas OWNER, não pode desativar a si mesmo) */}
+                    {/* Botão Remover colaborador (Apenas OWNER, não pode remover a si mesmo) */}
                     {isOwner && !isCurrentUser && member.isActive && (
                       <button
                         type="button"
-                        onClick={() => handleDeactivate(member)}
+                        onClick={() => handleRemoveMember(member)}
                         className="text-xs font-medium text-[var(--bad)] hover:underline transition flex items-center gap-1.5 ml-auto py-1"
                       >
                         <UserX className="w-3.5 h-3.5" />
-                        Desativar acesso
+                        Remover colaborador
                       </button>
                     )}
                   </div>
