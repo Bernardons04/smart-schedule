@@ -17,7 +17,7 @@ spring:
           jwk-set-uri: ${SUPABASE_JWT_JWK_SET_URI:https://example.supabase.co/auth/v1/.well-known/jwks.json}
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 springdoc:
   api-docs:
