@@ -478,11 +478,11 @@ export default function PublicBookingPage() {
           {/* Logo + Titles */}
           <div className="flex items-end gap-4">
             <div
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md p-1.5 flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden"
               style={{ color: brandColor }}
             >
               {org.logoUrl ? (
-                <img src={org.logoUrl} alt={org.name} className="w-full h-full object-contain" />
+                <img src={org.logoUrl} alt={org.name} className="w-full h-full object-contain rounded-[12px]" />
               ) : (
                 <span>{org.name.slice(0, 2).toUpperCase()}</span>
               )}

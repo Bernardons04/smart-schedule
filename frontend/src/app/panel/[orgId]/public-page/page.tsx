@@ -392,7 +392,7 @@ export default function PublicPageSettings() {
               <div>
                 <p className="text-xs font-bold text-[var(--ink)]">Logo da Organização</p>
                 <p className="text-[11px] text-[var(--muted)] mt-0.5 leading-relaxed">
-                  Dimensão recomendada: <strong>512 × 512 px (1:1)</strong>. Preferência por PNG ou WebP com fundo transparente.
+                  Dimensão recomendada: <strong>512 × 512 px (1:1)</strong>. Preferência por PNG ou WebP.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <input
@@ -500,7 +500,7 @@ export default function PublicPageSettings() {
               {/* Identity Row */}
               <div className="flex items-end gap-3 -mt-6 px-2 relative">
                 <div
-                  className={`w-14 h-14 rounded-[12px] p-1 flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 ${
+                  className={`w-14 h-14 rounded-[12px] flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 ${
                     themeMode === "dark"
                       ? "bg-[#13171C] border-[#0B0D10] text-white"
                       : "bg-white border-[#F7F7F5] text-[#14181D]"
