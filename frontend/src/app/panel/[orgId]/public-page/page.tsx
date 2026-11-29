@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { BannerFocusEditor } from "@/components/panel/BannerFocusEditor";
 import { createClient } from "@/lib/supabase/client";
 import {
   getOrganization,
@@ -57,6 +58,7 @@ export default function PublicPageSettings() {
   // Upload state
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [bannerEditorFile, setBannerEditorFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
@@ -138,7 +140,7 @@ export default function PublicPageSettings() {
     }
   }
 
-  async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleCoverFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !token) return;
 
@@ -146,19 +148,36 @@ export default function PublicPageSettings() {
       Swal.fire({
         icon: "warning",
         title: "Arquivo muito grande",
-        text: "A imagem de capa deve ter no máximo 2 MB.",
+        text: "A imagem de capa original deve ter no máximo 2 MB.",
       });
       return;
     }
 
+    setBannerEditorFile(file);
+    if (coverInputRef.current) {
+      coverInputRef.current.value = "";
+    }
+  }
+
+  async function handleConfirmCroppedBanner(croppedBlob: Blob) {
+    if (!token) return;
+
+    const mimeType = croppedBlob.type || "image/webp";
+    const extension = mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg" : "webp";
+    const file = new File([croppedBlob], `banner.${extension}`, {
+      type: mimeType,
+    });
+
     try {
       setUploadingCover(true);
+      setBannerEditorFile(null);
       const updated = await uploadOrganizationCover(token, orgId, file);
       setOrg(updated);
       setCoverPreview(updated.coverUrl || null);
       Swal.fire({
         icon: "success",
-        title: "Capa atualizada!",
+        title: "Banner atualizado!",
+        text: "O novo enquadramento foi gerado e salvo com sucesso.",
         timer: 1800,
         showConfirmButton: false,
       });
@@ -372,8 +391,8 @@ export default function PublicPageSettings() {
             <div className="flex items-start justify-between gap-4 pt-1">
               <div>
                 <p className="text-xs font-bold text-[var(--ink)]">Logo da Organização</p>
-                <p className="text-[11px] text-[var(--muted)] mt-0.5">
-                  Recomendado: formato quadrado (PNG, JPEG ou WebP) até 2 MB.
+                <p className="text-[11px] text-[var(--muted)] mt-0.5 leading-relaxed">
+                  Dimensão recomendada: <strong>512 × 512 px (1:1)</strong>. Preferência por PNG ou WebP com fundo transparente.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <input
@@ -394,9 +413,9 @@ export default function PublicPageSettings() {
                 </div>
               </div>
 
-              <div className="w-16 h-16 rounded-[12px] border-2 border-[var(--line)] bg-[var(--bg)] flex items-center justify-center overflow-hidden shrink-0 relative">
+              <div className="w-16 h-16 rounded-[12px] border-2 border-[var(--line)] bg-[var(--bg)] p-1 flex items-center justify-center overflow-hidden shrink-0 relative">
                 {logoPreview ? (
-                  <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+                  <img src={logoPreview} alt="Logo" className="w-full h-full object-contain" />
                 ) : (
                   <span className="font-extrabold text-sm text-[var(--brand)]">
                     {org.name.slice(0, 2).toUpperCase()}
@@ -408,8 +427,8 @@ export default function PublicPageSettings() {
             <div className="border-t border-[var(--line)] pt-4 flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold text-[var(--ink)]">Banner / Capa</p>
-                <p className="text-[11px] text-[var(--muted)] mt-0.5">
-                  Exibido no topo da página. Se ausente, o sistema usará a cor principal com textura.
+                <p className="text-[11px] text-[var(--muted)] mt-0.5 leading-relaxed">
+                  Dimensão recomendada: <strong>1920 × 1080 px (16:9)</strong>. Ao enviar, você ajusta o enquadramento com prévias simultâneas desktop e mobile.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <input
@@ -417,7 +436,7 @@ export default function PublicPageSettings() {
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     className="hidden"
-                    onChange={handleCoverUpload}
+                    onChange={handleCoverFileSelected}
                   />
                   <button
                     type="button"
@@ -425,7 +444,7 @@ export default function PublicPageSettings() {
                     onClick={() => coverInputRef.current?.click()}
                     className="px-3 py-1.5 rounded-[6px] border border-[var(--line)] bg-[var(--bg)] hover:bg-white text-xs font-semibold text-[var(--ink)] transition cursor-pointer"
                   >
-                    {uploadingCover ? "Enviando..." : "Alterar banner"}
+                    {uploadingCover ? "Processando..." : "Alterar banner"}
                   </button>
                 </div>
               </div>
@@ -481,14 +500,14 @@ export default function PublicPageSettings() {
               {/* Identity Row */}
               <div className="flex items-end gap-3 -mt-6 px-2 relative">
                 <div
-                  className={`w-14 h-14 rounded-[12px] flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 ${
+                  className={`w-14 h-14 rounded-[12px] p-1 flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 ${
                     themeMode === "dark"
                       ? "bg-[#13171C] border-[#0B0D10] text-white"
                       : "bg-white border-[#F7F7F5] text-[#14181D]"
                   }`}
                 >
                   {logoPreview ? (
-                    <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+                    <img src={logoPreview} alt="Logo" className="w-full h-full object-contain" />
                   ) : (
                     <span style={{ color: primaryColor }}>{org.name.slice(0, 2).toUpperCase()}</span>
                   )}
@@ -535,6 +554,16 @@ export default function PublicPageSettings() {
           </div>
         </div>
       </div>
+
+      {/* Banner Focus Editor Modal */}
+      {bannerEditorFile && (
+        <BannerFocusEditor
+          imageFile={bannerEditorFile}
+          isOpen={true}
+          onClose={() => setBannerEditorFile(null)}
+          onConfirm={handleConfirmCroppedBanner}
+        />
+      )}
     </div>
   );
 }

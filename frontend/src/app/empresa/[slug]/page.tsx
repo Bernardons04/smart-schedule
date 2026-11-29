@@ -469,7 +469,7 @@ export default function PublicBookingPage() {
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
-        className="h-36 sm:h-44 w-full relative overflow-hidden"
+        className="h-48 sm:h-64 w-full relative overflow-hidden"
       />
 
       {/* Organization Info Bar */}
@@ -478,11 +478,11 @@ export default function PublicBookingPage() {
           {/* Logo + Titles */}
           <div className="flex items-end gap-4">
             <div
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md p-1.5 flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden"
               style={{ color: brandColor }}
             >
               {org.logoUrl ? (
-                <img src={org.logoUrl} alt={org.name} className="w-full h-full object-cover" />
+                <img src={org.logoUrl} alt={org.name} className="w-full h-full object-contain" />
               ) : (
                 <span>{org.name.slice(0, 2).toUpperCase()}</span>
               )}
@@ -635,7 +635,7 @@ export default function PublicBookingPage() {
                       >
                         <div className="space-y-1.5">
                           {service.imageUrl && (
-                            <div className="h-28 w-full rounded-[8px] overflow-hidden mb-2 relative bg-black/10">
+                            <div className="w-full aspect-[4/3] rounded-[8px] overflow-hidden mb-2 relative bg-black/10">
                               <img src={service.imageUrl} alt={service.name} className="w-full h-full object-cover" />
                             </div>
                           )}

@@ -340,7 +340,7 @@ export default function ServicesPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="w-12 h-12 rounded-[8px] bg-[var(--brand-soft)] overflow-hidden shrink-0 relative border border-[var(--line)]">
+                    <div className="w-20 aspect-[4/3] rounded-[8px] bg-[var(--brand-soft)] overflow-hidden shrink-0 relative border border-[var(--line)]">
                       {service.imageUrl ? (
                         <Image
                           src={service.imageUrl}
@@ -485,13 +485,16 @@ export default function ServicesPage() {
 
               {/* Image upload with preview & remove */}
               <div>
-                <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
-                  Imagem de capa (JPEG, PNG ou WEBP - máx 2MB)
+                <label className="block text-xs font-semibold text-[var(--muted)] mb-1">
+                  Imagem de capa do serviço
                 </label>
+                <p className="text-[11px] text-[var(--muted)] mb-2">
+                  Dimensão recomendada: <strong>1200 × 900 px (4:3)</strong>. JPEG, PNG ou WebP até 2 MB.
+                </p>
 
                 {imagePreviewUrl ? (
                   <div className="flex items-center gap-3 p-3 bg-[var(--bg)] border border-[var(--line)] rounded-[8px]">
-                    <div className="w-14 h-14 rounded-[6px] overflow-hidden relative border border-[var(--line)] shrink-0">
+                    <div className="w-24 aspect-[4/3] rounded-[6px] overflow-hidden relative border border-[var(--line)] shrink-0 bg-black/5">
                       <Image
                         src={imagePreviewUrl}
                         alt="Prévia do serviço"
@@ -537,7 +540,7 @@ export default function ServicesPage() {
                       <span className="text-xs font-semibold text-[var(--brand-text)] hover:underline">
                         Clique para selecionar uma imagem
                       </span>
-                      <span className="text-[11px] text-[var(--muted)]">JPEG, PNG ou WEBP até 2MB</span>
+                      <span className="text-[11px] text-[var(--muted)]">Proporção 4:3 (ex: 1200 × 900 px) até 2MB</span>
                     </label>
                   </div>
                 )}
