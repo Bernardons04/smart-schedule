@@ -238,7 +238,7 @@ export default function PublicPageSettings() {
         </div>
         <h2 className="text-lg font-bold text-[var(--ink)]">Acesso Restrito</h2>
         <p className="text-sm text-[var(--muted)]">
-          Apenas proprietários (OWNER) da organização podem personalizar a identidade visual da página pública.
+          Apenas proprietários da organização podem personalizar a identidade visual da página pública.
         </p>
       </div>
     );
