@@ -279,9 +279,29 @@ export default function OrganizationBookingsPage() {
           color: "#182A2B",
           confirmButtonColor: "#10b981",
         });
-        handleApplyFilters();
-        if (currentRangeRef.current) {
-          fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+        if (viewMode === "table") {
+          // Atualização local de estado na visualização de tabela
+          setBookings((prev) => {
+            // Se o filtro de status estiver ativo e não corresponder ao novo status, remove da lista
+            if (filterStatus && filterStatus !== newStatus) {
+              return prev.filter((b) => b.id !== bookingId);
+            }
+            return prev.map((b) =>
+              b.id === bookingId
+                ? {
+                    ...b,
+                    status: newStatus,
+                    pendingCompletion: false,
+                  }
+                : b
+            );
+          });
+        } else {
+          // Visualização de calendário mantém refetch
+          handleApplyFilters();
+          if (currentRangeRef.current) {
+            fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+          }
         }
         setModalOpen(false);
       } catch (err: unknown) {
@@ -348,9 +368,29 @@ export default function OrganizationBookingsPage() {
           color: "#182A2B",
           confirmButtonColor: "#10b981",
         });
-        handleApplyFilters();
-        if (currentRangeRef.current) {
-          fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+        if (viewMode === "table") {
+          // Atualização local de estado na visualização de tabela
+          setBookings((prev) => {
+            // Se o filtro de status estiver ativo e não for CANCELED, remove da lista
+            if (filterStatus && filterStatus !== "CANCELED") {
+              return prev.filter((b) => b.id !== bookingId);
+            }
+            return prev.map((b) =>
+              b.id === bookingId
+                ? {
+                    ...b,
+                    status: "CANCELED",
+                    pendingCompletion: false,
+                  }
+                : b
+            );
+          });
+        } else {
+          // Visualização de calendário mantém refetch
+          handleApplyFilters();
+          if (currentRangeRef.current) {
+            fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr);
+          }
         }
         setModalOpen(false);
       } catch (err: unknown) {
