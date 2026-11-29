@@ -498,9 +498,9 @@ export default function PublicPageSettings() {
               />
 
               {/* Identity Row */}
-              <div className="flex items-end gap-3 -mt-6 px-2 relative">
+              <div className="flex items-start gap-3 px-2 relative">
                 <div
-                  className={`w-14 h-14 rounded-[12px] flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 ${
+                  className={`-mt-6 w-14 h-14 rounded-[12px] flex items-center justify-center font-bold text-base border-2 shadow-sm overflow-hidden shrink-0 relative z-10 ${
                     themeMode === "dark"
                       ? "bg-[#13171C] border-[#0B0D10] text-white"
                       : "bg-white border-[#F7F7F5] text-[#14181D]"
@@ -512,7 +512,7 @@ export default function PublicPageSettings() {
                     <span style={{ color: primaryColor }}>{org.name.slice(0, 2).toUpperCase()}</span>
                   )}
                 </div>
-                <div className="flex-1 min-w-0 pb-1">
+                <div className="flex-1 min-w-0 pt-1">
                   <p className="text-sm font-extrabold truncate">{org.name}</p>
                   <p className="text-[10px] opacity-60 truncate">
                     {org.addressText || "Rua Exemplo, 123"}

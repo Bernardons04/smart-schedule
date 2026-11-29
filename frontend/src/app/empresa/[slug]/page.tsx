@@ -474,11 +474,11 @@ export default function PublicBookingPage() {
 
       {/* Organization Info Bar */}
       <header className="max-w-5xl mx-auto w-full px-5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-10 sm:-mt-12 relative flex-wrap">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 relative">
           {/* Logo + Titles */}
-          <div className="flex items-end gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-start gap-4">
             <div
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden"
+              className="-mt-10 sm:-mt-12 w-20 h-20 sm:w-36 sm:h-36 rounded-[18px] bg-[var(--surface)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-extrabold text-2xl shrink-0 overflow-hidden relative z-10"
               style={{ color: brandColor }}
             >
               {org.logoUrl ? (
@@ -488,7 +488,7 @@ export default function PublicBookingPage() {
               )}
             </div>
 
-            <div className="pb-1">
+            <div className="pt-1.5 sm:pt-3">
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
                 {org.name}
               </h1>
@@ -515,7 +515,7 @@ export default function PublicBookingPage() {
           </div>
 
           {/* Top Right Action: Meus Agendamentos */}
-          <div className="self-end sm:self-auto pb-1">
+          <div className="self-end sm:self-auto sm:pb-1">
             <button
               onClick={() => router.push("/meus-agendamentos")}
               className="px-3.5 py-2 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] hover:opacity-90 text-xs font-semibold text-[var(--ink)] shadow-xs transition cursor-pointer"
