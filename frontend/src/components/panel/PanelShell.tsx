@@ -23,7 +23,7 @@ export function PanelShell({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex-1 flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)]">
+    <div data-custom-scrollbar className="flex-1 flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)]">
       {/* Desktop sidebar — fixed 264px */}
       <Sidebar
         currentOrg={currentOrg}

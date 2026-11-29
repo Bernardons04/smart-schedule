@@ -154,7 +154,7 @@ export default function HomePage() {
         </Link>
       </header>
 
-      <main className="flex-1 bg-bg">
+      <main data-custom-scrollbar className="flex-1 bg-bg">
         {/* ===== 1. HERO ===== */}
         <section data-hero aria-labelledby="hero-title" className="relative overflow-hidden bg-brand text-side-ink">
           <Ruler attr="data-tick" className="absolute bottom-40 right-3 top-28 sm:right-8 lg:right-12" />
@@ -302,9 +302,9 @@ export default function HomePage() {
               <Shot
                 src="/images/landing/appointments-management.png"
                 tone="dark"
-                ratio="aspect-[16/10]"
-                width={1600}
-                height={1000}
+                width={1901}
+                height={1079}
+                ratio="aspect-[1901/1079]"
                 alt="Tela de gestão de agendamentos do SmartSchedule com calendário e lista de atendimentos."
               />
             </div>

@@ -144,3 +144,43 @@ button {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 2px rgba(242, 118, 90, 0.25) !important;
 }
+
+/* ===== Scrollbar — páginas públicas ===== */
+
+html:not(:has([data-custom-scrollbar])) ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html:not(:has([data-custom-scrollbar])) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:not(:has([data-custom-scrollbar])) ::-webkit-scrollbar-thumb {
+  background-color: #C8CBCD;
+  border-radius: 3px;
+}
+
+html:not(:has([data-custom-scrollbar])) ::-webkit-scrollbar-thumb:hover {
+  background-color: #A5A9AD;
+}
+
+/* ===== Scrollbar — landing e painel ===== */
+
+html:has([data-custom-scrollbar]) ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html:has([data-custom-scrollbar]) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:has([data-custom-scrollbar]) ::-webkit-scrollbar-thumb {
+  background-color: var(--side-line);
+  border-radius: 3px;
+}
+
+html:has([data-custom-scrollbar]) ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--brand);
+}
