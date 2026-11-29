@@ -137,7 +137,7 @@ export default async function HomePage() {
       {/* Navegação */}
       <header
         data-nav
-        className="fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 items-center justify-between rounded-full border border-side-line bg-brand/90 p-1.5 pl-5 pr-2 text-side-ink backdrop-blur"
+        className="fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 items-center justify-between rounded-full border border-side-line bg-brand/90 p-1.5 pl-5 pr-1.5 text-side-ink backdrop-blur"
       >
         <Link href="/" className="shrink-0 text-[15px] font-bold tracking-[-0.02em]">
           SmartSchedule

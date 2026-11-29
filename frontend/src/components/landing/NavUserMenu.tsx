@@ -33,7 +33,7 @@ export default function NavUserMenu({ user }: NavUserMenuProps) {
     return (
       <Link
         href="/panel"
-        className="rounded-full text-nowrap bg-side-ink px-4 py-2 text-[14px] font-semibold text-brand transition hover:brightness-95"
+        className="inline-flex items-center justify-center rounded-full text-nowrap bg-side-ink px-4 py-1.5 text-[14px] font-semibold text-brand transition hover:brightness-95"
       >
         Acessar painel
       </Link>
