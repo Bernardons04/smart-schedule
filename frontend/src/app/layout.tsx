@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { ServiceWorkerCleanup } from "@/components/ServiceWorkerCleanup";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -19,12 +19,6 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "SmartSchedule — Plataforma de Agendamento Online",
   description: "Plataforma de agendamento online e gestão operacional para empresas e profissionais autônomos.",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "SmartSchedule",
-  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -45,7 +39,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${plusJakartaSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <ServiceWorkerRegister />
+        <ServiceWorkerCleanup />
         {children}
       </body>
     </html>

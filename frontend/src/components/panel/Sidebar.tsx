@@ -13,7 +13,6 @@ import {
   Globe,
   X,
   LogOut,
-  Download,
   ChevronUp,
 } from "lucide-react";
 import { Organization } from "@/lib/api/organizations";
@@ -181,19 +180,6 @@ export function Sidebar({
                 {userEmail}
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsUserMenuOpen(false);
-                // Dispatch custom event to trigger PWA install prompt if registered
-                window.dispatchEvent(new Event("beforeinstallprompt-trigger"));
-              }}
-              className="w-full flex items-center gap-2 p-2 rounded-[6px] text-xs font-medium text-[var(--ink)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] transition-colors cursor-pointer text-left"
-            >
-              <Download size={14} strokeWidth={1.8} />
-              <span>Instalar app (PWA)</span>
-            </button>
 
             <button
               type="button"
