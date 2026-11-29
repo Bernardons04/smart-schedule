@@ -32,6 +32,10 @@ export interface BookingActionAvailability {
   canComplete: boolean;
   canNoShow: boolean;
   canCancel: boolean;
+  hasPermission: boolean;
+  completeDisabledReason?: string;
+  noShowDisabledReason?: string;
+  cancelDisabledReason?: string;
 }
 
 /**
@@ -55,20 +59,42 @@ export function evaluateBookingActions(
 ): BookingActionAvailability {
   const hasPermission = isOwner || (Boolean(currentUserProfId) && booking.professionalId === currentUserProfId);
 
-  if (!hasPermission || booking.status !== "CONFIRMED") {
+  if (booking.status !== "CONFIRMED") {
     return {
       canComplete: false,
       canNoShow: false,
       canCancel: false,
+      hasPermission,
+      completeDisabledReason: "O agendamento não está confirmado.",
+      noShowDisabledReason: "O agendamento não está confirmado.",
+      cancelDisabledReason: "O agendamento não está confirmado.",
+    };
+  }
+
+  if (!hasPermission) {
+    return {
+      canComplete: false,
+      canNoShow: false,
+      canCancel: false,
+      hasPermission: false,
+      completeDisabledReason: "Você não tem permissão para alterar agendamentos de outro profissional.",
+      noShowDisabledReason: "Você não tem permissão para alterar agendamentos de outro profissional.",
+      cancelDisabledReason: "Você não tem permissão para cancelar agendamentos de outro profissional.",
     };
   }
 
   const startTimeDate = new Date(booking.startTime);
   const endTimeDate = new Date(booking.endTime);
 
+  const canComplete = now >= endTimeDate;
+  const canNoShow = now >= startTimeDate;
+
   return {
-    canComplete: now >= endTimeDate,
-    canNoShow: now >= startTimeDate,
+    canComplete,
+    canNoShow,
     canCancel: true,
+    hasPermission: true,
+    completeDisabledReason: !canComplete ? "Apenas após o término do atendimento." : undefined,
+    noShowDisabledReason: !canNoShow ? "Apenas após o início do atendimento." : undefined,
   };
 }

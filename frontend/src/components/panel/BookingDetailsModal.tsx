@@ -168,33 +168,30 @@ export function BookingDetailsModal({
 
           {booking.status === "CONFIRMED" ? (
             <div className="flex items-center gap-2">
-              {actions.canComplete && (
-                <button
-                  onClick={() => onUpdateStatus(booking.id, "COMPLETED")}
-                  disabled={isLoading}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-[var(--ink)] text-xs font-medium transition disabled:opacity-50"
-                >
-                  {isLoading ? "Processando..." : "Concluir"}
-                </button>
-              )}
-              {actions.canNoShow && (
-                <button
-                  onClick={() => onUpdateStatus(booking.id, "NO_SHOW")}
-                  disabled={isLoading}
-                  className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium transition disabled:opacity-50"
-                >
-                  {isLoading ? "Processando..." : "Não Compareceu"}
-                </button>
-              )}
-              {actions.canCancel && (
-                <button
-                  onClick={() => onCancelBooking(booking.id)}
-                  disabled={isLoading}
-                  className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition disabled:opacity-50"
-                >
-                  {isLoading ? "Processando..." : "Cancelar"}
-                </button>
-              )}
+              <button
+                onClick={() => onUpdateStatus(booking.id, "COMPLETED")}
+                disabled={isLoading || !actions.canComplete}
+                title={actions.completeDisabledReason || "Concluir agendamento"}
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isLoading && actionLoadingId === booking.id ? "Processando..." : "Concluir"}
+              </button>
+              <button
+                onClick={() => onUpdateStatus(booking.id, "NO_SHOW")}
+                disabled={isLoading || !actions.canNoShow}
+                title={actions.noShowDisabledReason || "Marcar cliente como não compareceu"}
+                className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isLoading && actionLoadingId === booking.id ? "Processando..." : "Não Compareceu"}
+              </button>
+              <button
+                onClick={() => onCancelBooking(booking.id)}
+                disabled={isLoading || !actions.canCancel}
+                title={actions.cancelDisabledReason || "Cancelar agendamento"}
+                className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isLoading && actionLoadingId === booking.id ? "Processando..." : "Cancelar"}
+              </button>
             </div>
           ) : (
             <span className="text-xs text-[var(--muted)]">Este agendamento já está em estado terminal.</span>

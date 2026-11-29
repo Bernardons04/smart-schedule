@@ -16,6 +16,7 @@ import { isApiError } from "@/lib/api/errors";
 import { getOrganization } from "@/lib/api/organizations";
 import { listProfessionals, Professional, getCurrentUser } from "@/lib/api/professionals";
 import { formatDateTimeSaoPaulo } from "@/lib/date";
+import { evaluateBookingActions } from "@/lib/bookingModalActions";
 import { loadCalendarEvents } from "@/lib/calendarDataLoader";
 import { BookingDetailsModal } from "@/components/panel/BookingDetailsModal";
 import type { EventInput, DatesSetArg, EventClickArg } from "@fullcalendar/core";
@@ -119,6 +120,19 @@ export default function OrganizationBookingsPage() {
         }
 
         fetchBookings(session.access_token, {});
+
+        // Se o FullCalendar já disparou datesSet antes do término do init, carrega a agenda agora com token e profs prontos
+        if (currentRangeRef.current) {
+          fetchCalendarData(
+            currentRangeRef.current.startStr,
+            currentRangeRef.current.endStr,
+            undefined,
+            session.access_token,
+            owner,
+            userProf?.id,
+            profsData || []
+          );
+        }
       } catch (err: any) {
         Swal.fire({
           icon: "error",
@@ -138,22 +152,33 @@ export default function OrganizationBookingsPage() {
 
   // Calendar data loader protected against race conditions
   const fetchCalendarData = useCallback(
-    async (startStr: string, endStr: string, profId?: string) => {
-      if (!token) return;
+    async (
+      startStr: string,
+      endStr: string,
+      profId?: string,
+      overrideToken?: string,
+      overrideIsOwner?: boolean,
+      overrideUserProfId?: string,
+      overrideProfs?: Professional[],
+      statusFilter?: string
+    ) => {
+      const activeToken = overrideToken || token;
+      if (!activeToken) return;
 
       const currentReqId = ++requestIdRef.current;
       setCalendarLoading(true);
 
       try {
         const result = await loadCalendarEvents({
-          token,
+          token: activeToken,
           orgId,
           startStr,
           endStr,
           selectedProfId: profId !== undefined ? profId : filterProf,
-          isOwner,
-          currentUserProfId,
-          professionals,
+          selectedStatus: statusFilter !== undefined ? statusFilter : filterStatus,
+          isOwner: overrideIsOwner !== undefined ? overrideIsOwner : isOwner,
+          currentUserProfId: overrideUserProfId !== undefined ? overrideUserProfId : currentUserProfId,
+          professionals: overrideProfs || professionals,
         });
 
         // Ignore out-of-order responses from superseded windows
@@ -195,19 +220,27 @@ export default function OrganizationBookingsPage() {
 
   const handleDatesSet = useCallback(
     (arg: DatesSetArg) => {
-      // Deduplicate: do not query again if the window has not changed
-      if (
+      // Se a janela mudou, atualiza a ref
+      const isSameRange =
         currentRangeRef.current &&
         currentRangeRef.current.startStr === arg.startStr &&
-        currentRangeRef.current.endStr === arg.endStr
-      ) {
+        currentRangeRef.current.endStr === arg.endStr;
+
+      currentRangeRef.current = { startStr: arg.startStr, endStr: arg.endStr };
+
+      // Se for a mesma janela e os eventos já estão carregados (ou se não temos token ainda), evita requisição duplicada
+      if (isSameRange && calendarEvents.length > 0) {
         return;
       }
 
-      currentRangeRef.current = { startStr: arg.startStr, endStr: arg.endStr };
+      // Se ainda não temos token (montagem inicial), o init() chamará fetchCalendarData assim que terminar
+      if (!token) {
+        return;
+      }
+
       fetchCalendarData(arg.startStr, arg.endStr);
     },
-    [fetchCalendarData]
+    [fetchCalendarData, token, calendarEvents.length]
   );
 
   const handleEventClick = useCallback((arg: EventClickArg) => {
@@ -222,6 +255,22 @@ export default function OrganizationBookingsPage() {
     setFilterProf(newProfId);
     if (viewMode === "calendar" && currentRangeRef.current) {
       fetchCalendarData(currentRangeRef.current.startStr, currentRangeRef.current.endStr, newProfId);
+    }
+  }
+
+  function handleFilterStatusChange(newStatus: string) {
+    setFilterStatus(newStatus);
+    if (viewMode === "calendar" && currentRangeRef.current) {
+      fetchCalendarData(
+        currentRangeRef.current.startStr,
+        currentRangeRef.current.endStr,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        newStatus
+      );
     }
   }
 
@@ -485,9 +534,9 @@ export default function OrganizationBookingsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
+      <div className="p-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] flex flex-wrap items-end gap-3">
         {isOwner && (
-          <div>
+          <div className="w-full sm:w-auto min-w-[180px]">
             <label className="block text-xs font-medium text-[var(--muted)] mb-1">Profissional</label>
             <select
               value={filterProf}
@@ -504,11 +553,11 @@ export default function OrganizationBookingsPage() {
           </div>
         )}
 
-        <div>
+        <div className="w-full sm:w-auto min-w-[150px]">
           <label className="block text-xs font-medium text-[var(--muted)] mb-1">Status</label>
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e) => handleFilterStatusChange(e.target.value)}
             className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             <option value="">Todos os Status</option>
@@ -519,40 +568,70 @@ export default function OrganizationBookingsPage() {
           </select>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Inicial</label>
-          <input
-            type="date"
-            value={filterStartDate}
-            onChange={(e) => setFilterStartDate(e.target.value)}
-            className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          />
-        </div>
+        {viewMode === "table" && (
+          <>
+            <div className="w-full sm:w-auto min-w-[140px]">
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Inicial</label>
+              <input
+                type="date"
+                value={filterStartDate}
+                onChange={(e) => setFilterStartDate(e.target.value)}
+                className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              />
+            </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Final</label>
-          <input
-            type="date"
-            value={filterEndDate}
-            onChange={(e) => setFilterEndDate(e.target.value)}
-            className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          />
-        </div>
+            <div className="w-full sm:w-auto min-w-[140px]">
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1">Data Final</label>
+              <input
+                type="date"
+                value={filterEndDate}
+                onChange={(e) => setFilterEndDate(e.target.value)}
+                className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              />
+            </div>
 
-        <div className="flex gap-2">
-          <button
-            onClick={handleApplyFilters}
-            className="flex-1 px-3 py-1.5 bg-[var(--brand)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition shadow-xs"
-          >
-            Filtrar
-          </button>
-          <button
-            onClick={handleClearFilters}
-            className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--brand-soft)] text-[var(--ink)] rounded-lg text-xs font-medium transition"
-          >
-            Limpar
-          </button>
-        </div>
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button
+                onClick={handleApplyFilters}
+                className="px-4 py-1.5 bg-[var(--brand)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition shadow-xs"
+              >
+                Filtrar
+              </button>
+              <button
+                onClick={handleClearFilters}
+                className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--brand-soft)] text-[var(--ink)] rounded-lg text-xs font-medium transition"
+              >
+                Limpar
+              </button>
+            </div>
+          </>
+        )}
+
+        {viewMode === "calendar" && (filterProf || filterStatus) && (
+          <div className="flex items-center">
+            <button
+              onClick={() => {
+                setFilterProf("");
+                setFilterStatus("");
+                if (currentRangeRef.current) {
+                  fetchCalendarData(
+                    currentRangeRef.current.startStr,
+                    currentRangeRef.current.endStr,
+                    "",
+                    undefined,
+                    undefined,
+                    undefined,
+                    undefined,
+                    ""
+                  );
+                }
+              }}
+              className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--brand-soft)] text-[var(--ink)] rounded-lg text-xs font-medium transition"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Conditional rendering: Calendar view vs Table view */}
@@ -588,13 +667,7 @@ export default function OrganizationBookingsPage() {
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
                 {bookings.map((b) => {
-                  const startTimeDate = new Date(b.startTime);
-                  const endTimeDate = new Date(b.endTime);
-
-                  // UX guidance for buttons (backend remains ultimate authority)
-                  const canCompleteUx = b.status === "CONFIRMED" && endTimeDate <= now;
-                  const canNoShowUx = b.status === "CONFIRMED" && startTimeDate <= now;
-                  const canCancelUx = b.status === "CONFIRMED";
+                  const actions = evaluateBookingActions(b, isOwner, currentUserProfId, new Date());
 
                   return (
                     <tr key={b.id} className="hover:bg-[var(--bg)] transition">
@@ -638,33 +711,30 @@ export default function OrganizationBookingsPage() {
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {b.status === "CONFIRMED" ? (
                           <div className="flex items-center justify-end gap-1.5">
-                            {canCompleteUx && (
-                              <button
-                                onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
-                                disabled={actionLoadingId === b.id}
-                                className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition disabled:opacity-50"
-                              >
-                                Concluir
-                              </button>
-                            )}
-                            {canNoShowUx && (
-                              <button
-                                onClick={() => handleUpdateStatus(b.id, "NO_SHOW")}
-                                disabled={actionLoadingId === b.id}
-                                className="px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-medium transition disabled:opacity-50"
-                              >
-                                Não Compareceu
-                              </button>
-                            )}
-                            {canCancelUx && (
-                              <button
-                                onClick={() => handleStaffCancel(b.id)}
-                                disabled={actionLoadingId === b.id}
-                                className="px-2.5 py-1 rounded border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium transition disabled:opacity-50"
-                              >
-                                Cancelar
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
+                              disabled={actionLoadingId === b.id || !actions.canComplete}
+                              title={actions.completeDisabledReason || "Concluir agendamento"}
+                              className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              Concluir
+                            </button>
+                            <button
+                              onClick={() => handleUpdateStatus(b.id, "NO_SHOW")}
+                              disabled={actionLoadingId === b.id || !actions.canNoShow}
+                              title={actions.noShowDisabledReason || "Marcar cliente como não compareceu"}
+                              className="px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              Não Compareceu
+                            </button>
+                            <button
+                              onClick={() => handleStaffCancel(b.id)}
+                              disabled={actionLoadingId === b.id || !actions.canCancel}
+                              title={actions.cancelDisabledReason || "Cancelar agendamento"}
+                              className="px-2.5 py-1 rounded border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              Cancelar
+                            </button>
                           </div>
                         ) : (
                           <span className="text-[11px] text-[var(--muted)]">Finalizado</span>
