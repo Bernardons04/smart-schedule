@@ -76,6 +76,14 @@ describe("calendarEvents adapter", () => {
     assert.equal(canceled.borderColor, BOOKING_STATUS_STYLES.CANCELED.borderColor);
   });
 
+  it("applies professional color scheme when provided to bookingToCalendarEvent", () => {
+    const customScheme = { bg: "#5EB5A6", border: "#429B8C", text: "#0D3832" };
+    const event = bookingToCalendarEvent(baseBooking, customScheme);
+    assert.equal(event.backgroundColor, "#5EB5A6");
+    assert.equal(event.borderColor, "#429B8C");
+    assert.equal(event.textColor, "#0D3832");
+  });
+
   it("converts TimeOffResponse with reason and professional name", () => {
     const timeOff: TimeOffResponse = {
       id: "to-1",

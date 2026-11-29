@@ -6,6 +6,7 @@ import {
   bookingToCalendarEvent,
   timeOffToCalendarEvent,
   convertCalendarRangeToApiDates,
+  getProfessionalColor,
 } from "./calendarEvents";
 
 export interface LoadCalendarEventsParams {
@@ -138,8 +139,15 @@ export async function loadCalendarEvents(
     throw new Error(`Erro ao carregar bloqueios de ${failures[0].professionalName}.`);
   }
 
-  // 5. Convert bookings to FullCalendar EventInput
-  const bookingEvents = (bookings || []).map(bookingToCalendarEvent);
+  // 5. Convert bookings to FullCalendar EventInput with professional color
+  const profIndexMap = new Map<string, number>();
+  professionals.forEach((p, idx) => profIndexMap.set(p.id, idx));
+
+  const bookingEvents = (bookings || []).map((booking) => {
+    const profIdx = profIndexMap.get(booking.professionalId);
+    const colorScheme = getProfessionalColor(booking.professionalId, profIdx);
+    return bookingToCalendarEvent(booking, colorScheme);
+  });
 
   return {
     events: [...bookingEvents, ...successfulEvents],

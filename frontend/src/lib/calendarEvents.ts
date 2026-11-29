@@ -23,6 +23,56 @@ export interface TimeOffEventExtendedProps {
 }
 
 /**
+ * Palette of distinct colors for professionals.
+ * Inspired by modern scheduling UIs with soft, accessible tones.
+ * Each entry has:
+ * - bg: soft, pastel background
+ * - border: harmonious tone for subtle border or accents
+ * - text: dark readable text on light pastel backgrounds
+ */
+export interface ProfessionalColorScheme {
+  bg: string;
+  border: string;
+  text: string;
+}
+
+export const PROFESSIONAL_PALETTE: ProfessionalColorScheme[] = [
+  { bg: "#5EB5A6", border: "#429B8C", text: "#0D3832" }, // Menta / Ciano escuro
+  { bg: "#E28268", border: "#CF6A4F", text: "#421B11" }, // Coral / Terracota
+  { bg: "#D8A33A", border: "#BE8B26", text: "#422E06" }, // Dourado / Mostarda
+  { bg: "#7A9EE6", border: "#5E85D4", text: "#142954" }, // Azul suave
+  { bg: "#A284D8", border: "#8B69C7", text: "#2E1C52" }, // Lavanda / Roxo
+  { bg: "#65B889", border: "#499E6F", text: "#103820" }, // Verde sálvia
+  { bg: "#D979A0", border: "#BF5E86", text: "#48152B" }, // Rosa queimado
+  { bg: "#E59866", border: "#CC7A42", text: "#472109" }, // Pêssego / Âmbar
+];
+
+/**
+ * Resolves a deterministic color scheme for a professional given their ID or index.
+ */
+export function getProfessionalColor(
+  professionalId?: string | null,
+  professionalIndex?: number
+): ProfessionalColorScheme {
+  if (typeof professionalIndex === "number" && professionalIndex >= 0) {
+    return PROFESSIONAL_PALETTE[professionalIndex % PROFESSIONAL_PALETTE.length];
+  }
+
+  if (!professionalId) {
+    return PROFESSIONAL_PALETTE[0];
+  }
+
+  // Simple stable string hash
+  let hash = 0;
+  for (let i = 0; i < professionalId.length; i++) {
+    hash = (hash << 5) - hash + professionalId.charCodeAt(i);
+    hash |= 0;
+  }
+  const index = Math.abs(hash) % PROFESSIONAL_PALETTE.length;
+  return PROFESSIONAL_PALETTE[index];
+}
+
+/**
  * Semantic style mapping aligned with project design tokens.
  */
 export const BOOKING_STATUS_STYLES = {
@@ -49,16 +99,23 @@ export const BOOKING_STATUS_STYLES = {
 } as const;
 
 export const TIME_OFF_STYLE = {
-  backgroundColor: "#1c1917", // warm neutral stone-900 / dark zinc
-  borderColor: "#44403c",     // stone-700
-  textColor: "#a8a29e",       // stone-400
+  backgroundColor: "#202830",
+  borderColor: "#374151",
+  textColor: "#9CA3AF",
 } as const;
 
 /**
  * Converts a BookingAdminResponse DTO into a FullCalendar EventInput.
+ * When professionalColor is provided, the event will use the professional's distinct color.
  */
-export function bookingToCalendarEvent(booking: BookingAdminResponse): EventInput {
-  const style = BOOKING_STATUS_STYLES[booking.status] || BOOKING_STATUS_STYLES.CONFIRMED;
+export function bookingToCalendarEvent(
+  booking: BookingAdminResponse,
+  colorScheme?: ProfessionalColorScheme
+): EventInput {
+  // If a professional color scheme is provided, use it; otherwise fallback to status style
+  const bg = colorScheme ? colorScheme.bg : (BOOKING_STATUS_STYLES[booking.status]?.backgroundColor || "#0F5257");
+  const border = colorScheme ? colorScheme.border : (BOOKING_STATUS_STYLES[booking.status]?.borderColor || "#0F5257");
+  const text = colorScheme ? colorScheme.text : (BOOKING_STATUS_STYLES[booking.status]?.textColor || "#FFFFFF");
 
   // Title displays customer and service. If pending completion, prepend indicator.
   const pendingPrefix = booking.pendingCompletion ? "⚠️ " : "";
@@ -69,9 +126,10 @@ export function bookingToCalendarEvent(booking: BookingAdminResponse): EventInpu
     title,
     start: booking.startTime,
     end: booking.endTime,
-    backgroundColor: style.backgroundColor,
-    borderColor: style.borderColor,
-    textColor: style.textColor,
+    backgroundColor: bg,
+    borderColor: border,
+    textColor: text,
+    classNames: ["fc-booking-event"],
     extendedProps: {
       type: "booking",
       booking,
@@ -99,6 +157,7 @@ export function timeOffToCalendarEvent(
     backgroundColor: TIME_OFF_STYLE.backgroundColor,
     borderColor: TIME_OFF_STYLE.borderColor,
     textColor: TIME_OFF_STYLE.textColor,
+    classNames: ["fc-timeoff-event"],
     extendedProps: {
       type: "timeOff",
       timeOff,

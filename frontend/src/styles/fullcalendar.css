@@ -93,9 +93,51 @@
 }
 
 .fc-event {
-  border-radius: 6px !important;
-  padding: 2px 4px !important;
+  border-radius: 8px !important;
+  padding: 3px 6px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  border-width: 1px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.fc-event:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Evitar corte abrupto de texto nos eventos */
+.fc-timegrid-event .fc-event-main {
+  padding: 2px 4px !important;
+  overflow: visible !important;
+}
+
+.fc-timegrid-event-harness {
+  min-height: 44px !important;
+}
+
+.fc-timegrid-event {
+  min-height: 44px !important;
+  border-radius: 8px !important;
+}
+
+/* Estilo para eventos na visualização de mês (dayGridMonth) */
+.fc-daygrid-event {
+  border-radius: 6px !important;
+  margin-top: 2px !important;
+  padding: 2px 4px !important;
+}
+
+/* Estilo específico para bloqueios/folgas com hachurado listrado elegante */
+.fc-event.fc-timeoff-event {
+  background: repeating-linear-gradient(
+    -45deg,
+    #1E252B,
+    #1E252B 7px,
+    #2C353D 7px,
+    #2C353D 14px
+  ) !important;
+  border-color: #374151 !important;
+  color: #9CA3AF !important;
 }

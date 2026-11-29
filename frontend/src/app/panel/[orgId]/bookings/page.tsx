@@ -84,7 +84,7 @@ export default function OrganizationBookingsPage() {
         text: err.message || "Erro ao carregar agendamentos da organização.",
         background: "#FFFFFF",
         color: "#182A2B",
-        confirmButtonColor: "#3b82f6",
+        confirmButtonColor: "#0F5257",
       });
     } finally {
       setLoading(false);
@@ -126,7 +126,7 @@ export default function OrganizationBookingsPage() {
           text: err.message || "Erro ao carregar dados da organização.",
           background: "#FFFFFF",
           color: "#182A2B",
-          confirmButtonColor: "#3b82f6",
+          confirmButtonColor: "#0F5257",
         });
       }
     }
@@ -169,7 +169,7 @@ export default function OrganizationBookingsPage() {
               text: `Não foi possível carregar os bloqueios de: ${failedNames}. Os agendamentos confirmados continuam sendo exibidos.`,
               background: "#FFFFFF",
               color: "#182A2B",
-              confirmButtonColor: "#3b82f6",
+              confirmButtonColor: "#0F5257",
             });
           }
         }
@@ -292,7 +292,7 @@ export default function OrganizationBookingsPage() {
             text: "Sua sessão expirou. Faça login novamente.",
             background: "#FFFFFF",
             color: "#182A2B",
-            confirmButtonColor: "#3b82f6",
+            confirmButtonColor: "#0F5257",
           }).then(() => router.push(`/login?next=/panel/${orgId}/bookings`));
         } else if (isApiError(err) && err.status === 422) {
           Swal.fire({
@@ -361,7 +361,7 @@ export default function OrganizationBookingsPage() {
             text: "Sua sessão expirou. Faça login novamente.",
             background: "#FFFFFF",
             color: "#182A2B",
-            confirmButtonColor: "#3b82f6",
+            confirmButtonColor: "#0F5257",
           }).then(() => router.push(`/login?next=/panel/${orgId}/bookings`));
         } else if (isApiError(err) && err.status === 422) {
           Swal.fire({
@@ -502,7 +502,7 @@ export default function OrganizationBookingsPage() {
         <div className="flex gap-2">
           <button
             onClick={handleApplyFilters}
-            className="flex-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-[var(--ink)] rounded-lg text-xs font-medium transition"
+            className="flex-1 px-3 py-1.5 bg-[var(--brand)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition shadow-xs"
           >
             Filtrar
           </button>
@@ -522,6 +522,7 @@ export default function OrganizationBookingsPage() {
           loading={calendarLoading}
           onDatesSet={handleDatesSet}
           onEventClick={handleEventClick}
+          professionals={professionals}
         />
       ) : (
         /* Bookings Table */
@@ -601,7 +602,7 @@ export default function OrganizationBookingsPage() {
                               <button
                                 onClick={() => handleUpdateStatus(b.id, "COMPLETED")}
                                 disabled={actionLoadingId === b.id}
-                                className="px-2.5 py-1 rounded bg-blue-600/80 hover:bg-blue-600 text-[var(--ink)] text-[11px] font-medium transition disabled:opacity-50"
+                                className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition disabled:opacity-50"
                               >
                                 Concluir
                               </button>
