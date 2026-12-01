@@ -12,5 +12,4 @@ spring:
 
 app:
   cors:
-    allowed-origins:
-      - ${PROD_FRONTEND_URL}
+    allowed-origins: ${PROD_FRONTEND_URL}
