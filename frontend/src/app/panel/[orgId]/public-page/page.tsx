@@ -244,7 +244,7 @@ export default function PublicPageSettings() {
     );
   }
 
-  const publicUrl = `/empresa/${org.slug}`;
+  const publicUrl = `/schedule/${org.slug}`;
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 pb-16">

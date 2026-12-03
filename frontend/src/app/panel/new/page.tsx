@@ -93,7 +93,7 @@ export default function NewOrganizationPage() {
               Prévia do Link Público (Slug)
             </label>
             <div className="px-3 py-2 rounded-[6px] bg-[var(--bg)] border border-[var(--line)] text-[var(--muted)] text-xs font-mono flex items-center gap-1 select-all">
-              <span>smartschedule.com/empresa/</span>
+              <span>smartschedule.com/schedule/</span>
               <span className="text-[var(--brand-text)] font-bold">
                 {previewSlug || "nome-do-negocio"}
               </span>

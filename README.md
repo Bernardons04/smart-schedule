@@ -14,7 +14,7 @@ SmartSchedule is an appointment scheduling platform designed for service-based b
 
 ## Features
 
-- **Public Booking Pages**: Responsive, branded scheduling pages for each registered organization (`/empresa/[slug]`).
+- **Public Booking Pages**: Responsive, branded scheduling pages for each registered organization (`/schedule/[slug]`).
 - **Appointment Availability**: Dynamic calculation of open booking slots based on active working hours, service durations, and booked intervals.
 - **Appointment Management**: Visual scheduling hub with interactive calendar and filterable tabular views.
 - **Service and Catalog Control**: Organization catalog configuration with custom durations, pricing snapshots, and image uploads.

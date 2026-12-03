@@ -177,7 +177,7 @@ export default function MyBookingsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <Link
-                              href={`/empresa/${b.organizationSlug}`}
+                              href={`/schedule/${b.organizationSlug}`}
                               className="text-xs font-semibold text-blue-400 hover:underline block"
                             >
                               {b.organizationName}

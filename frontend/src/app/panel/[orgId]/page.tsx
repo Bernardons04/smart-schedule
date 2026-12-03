@@ -86,12 +86,12 @@ export default function OrgOverviewPage() {
             <p className="text-sm text-[var(--muted)] flex items-center gap-2">
               <span>Página pública:</span>
               <a
-                href={`/empresa/${org?.slug || ""}`}
+                href={`/schedule/${org?.slug || ""}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-[var(--brand)] hover:underline inline-flex items-center gap-1 font-semibold"
               >
-                /empresa/{org?.slug || "..."}
+                /schedule/{org?.slug || "..."}
                 <ExternalLink size={12} strokeWidth={1.8} />
               </a>
             </p>

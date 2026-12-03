@@ -48,7 +48,7 @@ export function Header({ currentOrg, userEmail, onMenuOpen }: HeaderProps) {
 
       <div className="flex items-center gap-3">
         <Link
-          href={`/empresa/${currentOrg.slug}`}
+          href={`/schedule/${currentOrg.slug}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-text)] hover:underline px-2.5 py-1.5 rounded-[6px] hover:bg-[var(--brand-soft)] transition"

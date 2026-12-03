@@ -5,7 +5,7 @@ test.describe("Fluxo de Agendamento Público e Barreira de Autenticação", () =
     page,
   }) => {
     // 1. Acessar a página pública da empresa demo
-    await page.goto("/empresa/demo-barbearia-vintage");
+    await page.goto("/schedule/demo-barbearia-vintage");
 
     // Validar carregamento do nome do estabelecimento
     await expect(page.locator("h1")).toContainText("Barbearia Vintage");

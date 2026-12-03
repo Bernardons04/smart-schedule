@@ -72,12 +72,12 @@ export default async function PanelPage() {
                           {org.name}
                         </h2>
                         <a
-                          href={`/empresa/${org.slug}`}
+                          href={`/schedule/${org.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-[var(--muted)] hover:text-[var(--brand)] hover:underline inline-flex items-center gap-1 font-mono truncate"
                         >
-                          /empresa/{org.slug}
+                          /schedule/{org.slug}
                           <ExternalLink size={10} strokeWidth={1.8} />
                         </a>
                       </div>
